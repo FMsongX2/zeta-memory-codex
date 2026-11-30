@@ -17,24 +17,42 @@
   "content_scripts": [
     {
       "matches": ["https://zeta-ai.io/*"],
-      "js": ["content/hook.js"],
+      "js": ["content/fetchInterceptor.js"],
       "run_at": "document_start",
       "world": "MAIN"
     },
     {
       "matches": ["https://zeta-ai.io/*"],
-      "js": ["shared/codex.js", "shared/zeta.js", "shared/graph.js", "content/content.js"],
+      "js": [
+        "shared/codexRules.js",
+        "shared/zetaApi.js",
+        "shared/evidenceCheck.js",
+        "shared/knowledgeGraph.js",
+        "shared/questionSuggestions.js",
+        "shared/graphLayout.js",
+        "content/roomSession.js",
+        "content/panelModel.js",
+        "content/panel/htmlHelpers.js",
+        "content/panel/suggestionCards.js",
+        "content/panel/roadmap.js",
+        "content/panel/threadList.js",
+        "content/panel/codexCards.js",
+        "content/panel/graphView.js",
+        "content/panel/panelLayout.js",
+        "content/panel/notifications.js",
+        "content/main.js"
+      ],
       "run_at": "document_start"
     },
     {
       "matches": ["https://frame.pingpong.ai/*"],
-      "js": ["content/frame.js"],
+      "js": ["content/chatInputFiller.js"],
       "all_frames": true
     }
   ],
   "web_accessible_resources": [
     {
-      "resources": ["content/panel.css"],
+      "resources": ["content/panel/panel.css"],
       "matches": ["https://zeta-ai.io/*"]
     }
   ],

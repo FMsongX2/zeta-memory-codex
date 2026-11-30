@@ -71,48 +71,63 @@
 | 규칙 기반 | 캐릭터 본인 대사에서 `*행동 묘사*`를 뺀 문장을 키워드로 분류해 사실로 저장한다. "나중에 말해줄게", "비밀이야", "아직 말 못 해", "언젠가 알게 될 거야" 같은 문장은 떡밥으로 저장한다. 추천 질문은 정해진 문장(떡밥은 그 원문을 인용)으로 만든다. 관계와 떡밥 해소는 찾지 못한다 |
 | LLM | 답변 하나당 한 번 호출해 `{facts, relations, threads, resolved, suggestions}` JSON 하나를 받는다. 입력은 이번 답변 화자와 그 한 단계 이웃만 담은 그래프 요약, 플레이어의 마지막 말, 답변 원문이다. 호출이 실패하면 그 답변은 규칙 기반으로 처리하고 패널에 오류를 표시한다 |
 
-## 동작 구조
+## 코드 지도
 
-제타의 채팅 화면은 `frame.pingpong.ai`의 cross-origin iframe 안에 그려지므로 최상위 페이지에서 메시지 DOM을 읽을 수 없다. 대신 최상위 페이지가 `api.zeta-ai.io`를 `window.fetch`로 호출한다는 점을 이용해, 페이지의 MAIN world에서 fetch를 감싸 응답 사본을 읽는다.
+제타의 채팅 화면은 `frame.pingpong.ai`의 cross-origin iframe 안에 그려지므로 최상위 페이지에서 메시지 DOM을 읽을 수 없다. 대신 최상위 페이지가 `api.zeta-ai.io`를 `window.fetch`로 호출한다는 점을 이용해, 페이지의 MAIN world에서 fetch를 감싸 응답 사본을 읽는다. 파일은 아래 데이터 흐름 순서대로 하나의 역할씩 맡는다.
 
 ```mermaid
 flowchart LR
-  subgraph page["zeta-ai.io (최상위 페이지)"]
-    hook["content/hook.js<br/>MAIN world<br/>fetch 응답 clone"]
-    content["content/content.js<br/>패널(Shadow DOM)<br/>추천 카드·SVG 그래프"]
-  end
-  subgraph frame["frame.pingpong.ai (채팅 iframe)"]
-    framejs["content/frame.js<br/>입력창 채우기"]
-  end
-  bg["background.js<br/>분석 → applyTurn → pickSuggestions"]
-  store[("chrome.storage.local<br/>codex:{plotId}")]
-  llm["LLM API (선택, 답변당 1회)"]
+  intercept["응답 가로채기<br/>content/fetchInterceptor.js<br/>(MAIN world)"]
+  session["방 정보 보관<br/>content/roomSession.js"]
+  analyze["답변 분석<br/>shared/ruleAnalyzer.js 또는<br/>shared/llmAnalyzer.js"]
+  check["원문 근거 확인<br/>shared/evidenceCheck.js"]
+  merge["그래프에 반영·저장<br/>shared/knowledgeGraph.js<br/>background/graphStorage.js"]
+  suggest["추천 질문 고르기<br/>shared/questionSuggestions.js"]
+  draw["패널 그리기<br/>content/panelModel.js<br/>content/panel/*.js"]
+  fill["입력창 채우기<br/>content/chatInputFiller.js<br/>(채팅 iframe)"]
 
-  hook -- "window.postMessage<br/>방 정보·지난 메시지·SSE 답변" --> content
-  content -- "extract 요청" --> bg
-  bg -- "그래프 요약 + 답변" --> llm
-  bg -- "원문 대조 통과분만" --> store
-  store -- "storage.onChanged" --> content
-  content -- "ask" --> bg
-  bg -- "tabs.sendMessage" --> framejs
+  intercept -- "postMessage" --> session
+  session -- "analyzeTurns (서비스 워커)" --> analyze
+  analyze --> check --> merge --> suggest
+  suggest -- "storage.onChanged" --> draw
+  draw -- "카드 클릭 → tabs.sendMessage" --> fill
 ```
 
 | 파일 | 역할 |
 | --- | --- |
-| `extension/manifest.json` | MV3 설정. 콘텐츠 스크립트 3종, 서비스 워커, 설정 페이지, 선택 권한 |
-| `extension/content/hook.js` | `document_start`에 MAIN world에서 `window.fetch`를 감싸 방 정보, 지난 메시지, 플레이어 페르소나, 답변 스트림 응답을 `clone()`해 넘긴다. 원래 응답은 건드리지 않는다 |
-| `extension/content/content.js`, `panel.css` | hook 메시지 해석, 분석 요청, 패널(추천 카드, 그래프·도감·떡밥 탭) 렌더링 |
-| `extension/content/frame.js` | 채팅 iframe 안에서 React가 관리하는 `textarea[name="message"]`에 질문을 채운다 |
-| `extension/background.js` | 분석, 검증, 저장, 추천을 순서대로 처리하고 LLM을 호출한다 |
-| `extension/shared/codex.js` | 카테고리, 관계 단계, `findEvidence`, `verifyFragment`(주인공/화자 구분), 사실 병합 |
-| `extension/shared/graph.js` | 관계·떡밥·해소 검증, 한 턴 병합(`applyTurn`), 추천 질문 선택(`pickSuggestions`), 그래프 배치(`buildGraph`) |
-| `extension/shared/extract.js` | 규칙 기반 분석과 떡밥 감지, LLM 프롬프트와 그래프 요약, 제공자별 요청 형식 |
-| `extension/shared/zeta.js` | 제타 API 경로 판별, SSE 파싱(`CHAT_COMPLETE`만 사용), 메시지 형식 변환 |
+| `extension/manifest.json` | MV3 설정. 콘텐츠 스크립트 3묶음(MAIN world 가로채기, 패널, 채팅 iframe), 서비스 워커, 설정 페이지 |
+| **shared/** | 서비스 워커, 콘텐츠 스크립트, Node 테스트가 같은 코드를 그대로 불러 쓰는 규칙들 |
+| `shared/codexRules.js` | 도감 6칸(카테고리), 관계 단계, 열린 칸 계산, 이름 뒤 조사 |
+| `shared/zetaApi.js` | 제타 API 응답 해석: 어떤 호출인지, SSE에서 완성된 답변 꺼내기, 플롯·지난 메시지 형식, 답변 속 캐릭터 목록 |
+| `shared/evidenceCheck.js` | 원문 근거 확인: 기억 조각·관계·떡밥·떡밥 해소가 답변 원문에 그대로 있는지 대조 |
+| `shared/knowledgeGraph.js` | 지식 그래프 구조, 답변 하나의 분석 결과를 확인 후 반영(`applyReplyFindings`), 처리한 답변 기록 |
+| `shared/questionSuggestions.js` | 추천 질문 3장 고르기(방금 나온 이야기 / 관련 인물 / 잠긴 칸), 정해진 질문 문장 |
+| `shared/graphLayout.js` | 그래프 탭의 노드 좌표 계산(방사형 두 고리) |
+| `shared/ruleAnalyzer.js` | 규칙 기반 분석기: 키워드로 기억 조각과 떡밥 찾기 |
+| `shared/llmAnalyzer.js` | LLM 분석기: 프롬프트, 그래프 요약(화자의 한 단계 이웃), 응답 JSON 해석 |
+| `shared/llmProviders.js` | 제공자별 요청 형식(OpenAI 호환, Anthropic)과 엔드포인트, 직접 입력 주소 처리 |
+| **background/** | 서비스 워커가 쓰는 부분 |
+| `background.js` | 서비스 워커 진입점: 스크립트 불러오기, 메시지 처리, 요청을 하나씩 순서대로 실행 |
+| `background/replyAnalysis.js` | 분석기 선택(LLM 실패 시 규칙), 그래프 반영, 추천 질문 저장 |
+| `background/graphStorage.js` | `chrome.storage.local` 읽기·쓰기(그래프, 방–플롯 연결, 설정) |
+| **content/** | 제타 페이지에서 도는 부분 |
+| `content/fetchInterceptor.js` | MAIN world에서 `window.fetch`를 감싸 응답 사본을 넘긴다. 원래 응답은 건드리지 않는다 |
+| `content/roomSession.js` | 지금 방의 플롯, 페르소나, 지난 메시지, 저장된 그래프, 설정을 보관 |
+| `content/panelModel.js` | 패널이 보여 줄 값 계산(캐릭터 목록, 추천 카드, 아직 분석하지 않은 답변 수) |
+| `content/main.js` | 진입점: 위 파일들과 서비스 워커를 연결하고 패널 버튼 동작을 처리 |
+| `content/panel/*.js` | 패널 섹션별 HTML: `panelLayout`(전체 틀), `suggestionCards`, `roadmap`, `graphView`(SVG), `codexCards`, `threadList`, `notifications`, `htmlHelpers` |
+| `content/chatInputFiller.js` | 채팅 iframe 안에서 React가 관리하는 입력창에 질문을 채운다. 보내지는 않는다 |
 | `extension/options/` | 설정 페이지 |
-| `scripts/verify-llm.cjs` | 실제 대화 기록으로 익스텐션과 같은 LLM 경로를 실행해 결과를 출력한다 |
-| `test/` | `node --test` 단위 테스트와 실제 응답 형식의 fixture |
+| `scripts/verify-llm.cjs` | 실제 대화 기록으로 익스텐션과 같은 LLM 경로를 실행해 결과를 출력 |
+| `test/` | `node --test` 단위 테스트(모듈마다 한 파일)와 실제 응답 형식의 fixture |
 
-`shared/` 파일은 콘텐츠 스크립트, 서비스 워커(`importScripts`), Node 테스트(`require`)에서 같은 코드를 그대로 쓴다.
+왜 이렇게 나눴는지:
+
+- **분석기 두 개를 같은 모양으로**: `ruleAnalyzer.analyzeReply`와 `llmAnalyzer.analyzeReply`는 같은 입력을 받아 같은 모양(`{ facts, relations, threads, resolved, suggestions }`)을 돌려준다. 서비스 워커는 설정에 따라 하나를 고르고, LLM이 실패하면 같은 답변을 규칙으로 다시 분석한다.
+- **제공자별 요청 형식 분리**: 제공자마다 다른 것은 HTTP 요청 모양뿐이라 `llmProviders.js`의 두 형식(`openAiChatCompletions`, `anthropicMessages`)에만 그 차이를 모았다. 새 제공자는 `PROVIDERS`에 한 줄로 추가한다.
+- **원문 근거 확인을 따로**: 어떤 분석기가 무엇을 내든 저장 전에 같은 대조를 거치게 하려고 분석과 확인을 다른 파일로 뒀다.
+- **패널은 값 → HTML**: `panelModel.js`가 화면에 쓸 값을 모으고, `content/panel/`의 함수들은 그 값을 받아 HTML 문자열만 만든다. 클릭 처리와 상태는 `main.js` 한 곳에 있다.
+- **빌드 없음**: `shared/` 파일은 classic script(콘텐츠 스크립트, `importScripts`)와 CommonJS(`require`)를 겸한다. 각 파일은 `globalThis.ZetaCodex.<파일 이름>`에 자신을 등록하고, Node에서는 `module.exports`로 내보낸다. 그래서 `manifest.json`과 `background.js`의 불러오는 순서가 의존 순서다.
 
 ### 저장 형식
 
@@ -122,7 +137,7 @@ flowchart LR
   "codex:{plotId}": {
     plotId, plotName,
     characters: { "쿠레아": { name, imageUrl, fragments: [
-      { character, speaker?, category, fact, evidence, roomId, messageId, at }   // 사실 노드
+      { character, speaker?, category, fact, evidence, roomId, messageId, at }   // 기억 조각(사실 노드): 분석기가 낸 facts 중 근거 확인을 통과한 것
     ] } },
     relations: [{ from, to, label, evidence, messageId, at }],                   // 이름 붙은 엣지
     threads: [{ id, character, title, foreshadow, trigger, status, payoff?, messageId, at }], // 떡밥
@@ -146,8 +161,8 @@ flowchart LR
 테스트 대화방의 실제 기록(`test/fixtures/history-real.json`, 캐릭터 답변 4개)을 익스텐션과 같은 함수로 DeepSeek(theHive)에 보내 3회 실행했다. 키는 환경 변수로만 넘긴다.
 
 ```bash
-ZMC_API_KEY=... node scripts/verify-llm.cjs            # 기본 제공자 hive
-ZMC_API_KEY=... node scripts/verify-llm.cjs openai gpt-4.1-mini
+LLM_API_KEY=... node scripts/verify-llm.cjs            # 기본 제공자 hive
+LLM_API_KEY=... node scripts/verify-llm.cjs openai gpt-4.1-mini
 ```
 
 | 항목 | 1회 | 2회 | 3회 |
@@ -183,4 +198,4 @@ npm test
 - 규칙 기반 방식은 관계를 찾지 못하고, 주어가 생략된 문장을 화자의 이야기로 저장한다.
 - 사실이 뒤집혀도 이전 사실을 고치지 않는다. 장소, 물건 노드는 없다.
 - 이번 변경 뒤 실제 대화방은 LLM 방식으로 확인했다. 규칙 기반 방식은 단위 테스트로 확인했다.
-- 제타 웹의 API 경로나 응답 형식이 바뀌면 `shared/zeta.js`를 고쳐야 한다.
+- 제타 웹의 API 경로나 응답 형식이 바뀌면 `shared/zetaApi.js`를 고쳐야 한다.

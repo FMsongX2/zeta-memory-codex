@@ -227,25 +227,25 @@
     <h2>4. 동작 구조</h2>
     <h3>4-1. 데이터 흐름</h3>
     <div class="flow">
-      <div class="box"><b>hook.js</b>MAIN world에서 <code>window.fetch</code> 응답을 clone</div>
+      <div class="box"><b>응답 가로채기</b><code>fetchInterceptor.js</code><br />MAIN world에서 fetch 응답 clone</div>
       <div class="arrow">→</div>
-      <div class="box"><b>content.js</b>API 응답 해석, 완성된 답변 전달</div>
+      <div class="box"><b>답변 분석</b><code>ruleAnalyzer.js</code> 또는 <code>llmAnalyzer.js</code></div>
       <div class="arrow">→</div>
-      <div class="box"><b>background.js</b>규칙 또는 LLM 1회 호출</div>
+      <div class="box"><b>원문 근거 확인</b><code>evidenceCheck.js</code></div>
       <div class="arrow">→</div>
-      <div class="box"><b>applyTurn</b>원문 대조 후 그래프에 병합</div>
+      <div class="box"><b>그래프 반영·저장</b><code>knowledgeGraph.js</code>, <code>graphStorage.js</code></div>
       <div class="arrow">→</div>
-      <div class="box"><b>pickSuggestions</b>유형별 질문 3개 선택</div>
+      <div class="box"><b>추천 질문</b><code>questionSuggestions.js</code></div>
       <div class="arrow">→</div>
-      <div class="box"><b>패널</b>storage 변경을 받아 다시 그림</div>
+      <div class="box"><b>패널 그리기</b><code>panelModel.js</code>, <code>content/panel/</code></div>
     </div>
-    <p class="caption">그림 3. 캐릭터 답변이 그래프와 추천 질문이 되기까지의 흐름</p>
+    <p class="caption">그림 3. 캐릭터 답변이 그래프와 추천 질문이 되기까지의 흐름과 각 단계를 맡은 파일</p>
     <ol>
-      <li><b>응답 사본 읽기</b>: <code>content/hook.js</code>는 <code>document_start</code>에 페이지의 MAIN world에서 <code>window.fetch</code>를 감싸, 방 정보, 지난 메시지, 플레이어 페르소나, 답변 스트림 응답을 <code>clone()</code>해 콘텐츠 스크립트로 넘긴다. 페이지가 받는 원래 응답은 그대로 둔다.</li>
-      <li><b>분석</b>: <code>background.js</code>는 처리하지 않은 답변마다 규칙 분석 또는 LLM 호출로 후보를 만든다.</li>
-      <li><b>검증과 병합</b>: <code>shared/graph.js</code>의 <code>applyTurn</code>이 사실, 관계, 떡밥, 떡밥 해소 후보를 각각 원문과 대조하고(4-3) 통과한 것만 그래프에 더한다. 저장소 갱신은 읽기-수정-쓰기이므로 요청을 하나씩 처리한다.</li>
-      <li><b>추천</b>: <code>pickSuggestions</code>가 모델이 낸 질문 중 대상이 유효한 것을 먼저 쓰고, 빈 유형은 정해진 문장으로 채워 세 개를 고른다(4-4).</li>
-      <li><b>입력창 채우기</b>: 카드를 누르면 서비스 워커가 <code>chrome.tabs.sendMessage</code>로 탭의 모든 frame에 질문을 보내고, 채팅 iframe의 <code>content/frame.js</code>가 입력창을 채운다.</li>
+      <li><b>응답 사본 읽기</b>: <code>content/fetchInterceptor.js</code>는 <code>document_start</code>에 페이지의 MAIN world에서 <code>window.fetch</code>를 감싸, 방 정보, 지난 메시지, 플레이어 페르소나, 답변 스트림 응답을 <code>clone()</code>해 콘텐츠 스크립트로 넘긴다. 페이지가 받는 원래 응답은 그대로 둔다. <code>content/roomSession.js</code>가 이를 받아 지금 방의 정보로 보관한다.</li>
+      <li><b>분석</b>: 서비스 워커의 <code>background/replyAnalysis.js</code>가 처리하지 않은 답변마다 설정에 따라 <code>ruleAnalyzer</code> 또는 <code>llmAnalyzer</code>를 고른다. 두 분석기는 같은 입력을 받아 같은 모양의 결과를 돌려주므로, LLM 호출이 실패하면 같은 답변을 규칙으로 다시 분석한다.</li>
+      <li><b>검증과 병합</b>: <code>knowledgeGraph.applyReplyFindings</code>가 사실, 관계, 떡밥, 떡밥 해소 후보를 <code>evidenceCheck</code>로 원문과 대조하고(4-3) 통과한 것만 그래프에 더한다. 저장소 갱신은 읽기-수정-쓰기이므로 요청을 하나씩 처리한다.</li>
+      <li><b>추천</b>: <code>questionSuggestions.chooseSuggestions</code>가 모델이 낸 질문 중 대상이 유효한 것을 먼저 쓰고, 빈 유형은 정해진 문장으로 채워 세 개를 고른다(4-4).</li>
+      <li><b>그리기와 입력창 채우기</b>: <code>content/panelModel.js</code>가 화면에 쓸 값을 모으고 <code>content/panel/</code>의 섹션 함수들이 HTML을 만든다. 카드를 누르면 서비스 워커가 <code>chrome.tabs.sendMessage</code>로 탭의 모든 frame에 질문을 보내고, 채팅 iframe의 <code>content/chatInputFiller.js</code>가 입력창을 채운다.</li>
     </ol>
 
     <h3>4-2. 그래프 데이터 모델</h3>
@@ -275,19 +275,26 @@
     </p>
 
     <h3>4-6. 파일 구성</h3>
+    <p>파일 이름만 보고 역할을 알 수 있도록 데이터 흐름 순서에 맞춰 한 파일에 한 역할을 두었다.</p>
     <table>
-      <tr><th style="width: 28%">파일</th><th>역할</th></tr>
-      <tr><td><code>content/hook.js</code></td><td>MAIN world에서 fetch 응답 사본을 콘텐츠 스크립트로 넘긴다.</td></tr>
-      <tr><td><code>content/content.js</code>, <code>panel.css</code></td><td>응답 해석, 분석 요청, Shadow DOM 패널(추천 카드, SVG 그래프, 도감, 떡밥 탭) 렌더링.</td></tr>
-      <tr><td><code>content/frame.js</code></td><td>채팅 iframe 안에서 입력창에 질문을 채운다.</td></tr>
-      <tr><td><code>background.js</code></td><td>분석, 검증, 저장, 추천을 순서대로 처리하고 LLM API를 호출한다.</td></tr>
-      <tr><td><code>shared/codex.js</code></td><td>카테고리, 관계 단계, 근거 대조(<code>findEvidence</code>, <code>verifyFragment</code>), 사실 병합.</td></tr>
-      <tr><td><code>shared/graph.js</code></td><td>관계·떡밥·해소 검증, 한 턴 병합(<code>applyTurn</code>), 추천 질문 선택, 그래프 배치.</td></tr>
-      <tr><td><code>shared/extract.js</code></td><td>규칙 기반 분석, LLM 프롬프트와 그래프 요약, 제공자별 요청 형식.</td></tr>
-      <tr><td><code>shared/zeta.js</code></td><td>제타 API 경로 판별, SSE 파싱, 메시지 형식 변환.</td></tr>
-      <tr><td><code>scripts/verify-llm.cjs</code></td><td>실제 대화 기록으로 익스텐션과 같은 LLM 경로를 실행해 통과·탈락과 추천 질문을 출력한다.</td></tr>
+      <tr><th style="width: 32%">파일</th><th>역할</th></tr>
+      <tr><td><code>shared/codexRules.js</code></td><td>도감 6칸, 관계 단계, 열린 칸 계산.</td></tr>
+      <tr><td><code>shared/zetaApi.js</code></td><td>제타 API 응답 해석(호출 종류, SSE의 완성된 답변, 플롯과 지난 메시지 형식).</td></tr>
+      <tr><td><code>shared/evidenceCheck.js</code></td><td>기억 조각, 관계, 떡밥, 떡밥 해소를 답변 원문과 대조.</td></tr>
+      <tr><td><code>shared/knowledgeGraph.js</code></td><td>그래프 구조와 답변 하나의 결과 반영(<code>applyReplyFindings</code>).</td></tr>
+      <tr><td><code>shared/questionSuggestions.js</code></td><td>추천 질문 세 장 선택과 정해진 질문 문장.</td></tr>
+      <tr><td><code>shared/graphLayout.js</code></td><td>그래프 탭의 노드 좌표 계산.</td></tr>
+      <tr><td><code>shared/ruleAnalyzer.js</code>, <code>shared/llmAnalyzer.js</code></td><td>규칙 기반 분석기와 LLM 분석기. 같은 입력과 같은 결과 모양을 가진다.</td></tr>
+      <tr><td><code>shared/llmProviders.js</code></td><td>제공자별 요청 형식(OpenAI 호환, Anthropic)과 엔드포인트.</td></tr>
+      <tr><td><code>background.js</code>, <code>background/</code></td><td>서비스 워커 진입점, 분석 실행(<code>replyAnalysis.js</code>), 저장소 읽기·쓰기(<code>graphStorage.js</code>).</td></tr>
+      <tr><td><code>content/fetchInterceptor.js</code></td><td>MAIN world에서 fetch 응답 사본을 넘긴다.</td></tr>
+      <tr><td><code>content/roomSession.js</code>, <code>content/panelModel.js</code></td><td>지금 방의 정보 보관, 패널이 보여 줄 값 계산.</td></tr>
+      <tr><td><code>content/main.js</code></td><td>콘텐츠 스크립트 진입점. 위 파일들과 서비스 워커를 연결하고 버튼 동작을 처리.</td></tr>
+      <tr><td><code>content/panel/</code></td><td>패널 섹션별 HTML(전체 틀, 추천 카드, 로드맵, SVG 그래프, 도감 카드, 떡밥, 알림).</td></tr>
+      <tr><td><code>content/chatInputFiller.js</code></td><td>채팅 iframe 안에서 입력창에 질문을 채운다.</td></tr>
+      <tr><td><code>scripts/verify-llm.cjs</code></td><td>실제 대화 기록으로 익스텐션과 같은 LLM 경로를 실행해 결과를 출력.</td></tr>
     </table>
-    <p><code>shared/</code> 파일은 콘텐츠 스크립트, 서비스 워커, Node 테스트와 검증 스크립트가 같은 코드를 그대로 불러 쓴다. 번들러와 외부 의존성은 없다.</p>
+    <p><code>shared/</code> 파일은 콘텐츠 스크립트, 서비스 워커, Node 테스트와 검증 스크립트가 같은 코드를 그대로 불러 쓴다. 번들러와 외부 의존성은 없고, 각 파일은 <code>globalThis.ZetaCodex</code>에 자신을 등록한다. 면접에서 함께 읽고 바로 고칠 수 있도록 함수 이름은 동사와 대상으로 짓고, 주석에는 무엇을 하는지보다 왜 그렇게 했는지를 적었다.</p>
 
     <h2>5. 참고한 연구</h2>
     <p>설계를 정할 때 아래 연구와 구현을 참고했다. 수치나 결론은 각 출처에 적힌 범위만 인용했다.</p>
@@ -319,7 +326,7 @@
     </p>
     <h3>6-5. 실제 LLM 검증 결과</h3>
     <p>
-      <code>scripts/verify-llm.cjs</code>는 테스트 대화방의 실제 기록(<code>test/fixtures/history-real.json</code>, 캐릭터 답변 4개)을 익스텐션과 같은 함수(<code>llmAnalysis</code>, <code>applyTurn</code>, <code>pickSuggestions</code>)로 처리한다. API 키는 비밀 저장소에서 환경 변수로만 넘기고 출력하거나 파일에 쓰지 않았다. DeepSeek 프리셋으로 3회 실행한 결과는 표 1과 같고, 실행 기록 원본은 <code>docs/llm-check/</code>에 있다.
+      <code>scripts/verify-llm.cjs</code>는 테스트 대화방의 실제 기록(<code>test/fixtures/history-real.json</code>, 캐릭터 답변 4개)을 익스텐션과 같은 함수(<code>llmAnalyzer.analyzeReply</code>, <code>knowledgeGraph.applyReplyFindings</code>, <code>questionSuggestions.chooseSuggestions</code>)로 처리한다. API 키는 비밀 저장소에서 환경 변수로만 넘기고 출력하거나 파일에 쓰지 않았다. DeepSeek 프리셋으로 3회 실행한 결과는 표 1과 같고, 실행 기록 원본은 <code>docs/llm-check/</code>에 있다.
     </p>
     <div class="keep">
     <table>
@@ -383,7 +390,7 @@
       <li>떡밥의 trigger는 모델의 추정이고, 떡밥이 언제 풀렸는지는 LLM 방식에서만 판단한다.</li>
       <li>규칙 기반 방식은 관계를 찾지 못하고, 주어가 생략된 문장을 화자의 이야기로 저장한다.</li>
       <li>사실이 나중에 뒤집혀도 이전 사실을 고치지 않는다. 장소, 물건 노드는 없다.</li>
-      <li>제타 웹의 API 경로나 응답 형식이 바뀌면 <code>shared/zeta.js</code>를 고쳐야 한다.</li>
+      <li>제타 웹의 API 경로나 응답 형식이 바뀌면 <code>shared/zetaApi.js</code>를 고쳐야 한다.</li>
     </ul>
     <h3>8-2. 다음 단계</h3>
     <ul>

@@ -1,88 +1,94 @@
-// Runs the extension's own LLM pipeline (llmAnalysis -> applyTurn -> pickSuggestions) on the
-// real replies in test/fixtures/history-real.json and prints what passed verification,
-// what was rejected and why, and the suggested questions after every turn.
+// Runs the extension's own LLM path (llmAnalyzer.analyzeReply -> knowledgeGraph.applyReplyFindings
+// -> questionSuggestions.chooseSuggestions) on the real replies in test/fixtures/history-real.json
+// and prints what passed the evidence check, what was rejected and why, and the suggested
+// questions after every reply.
 //
-// Usage: ZMC_API_KEY=... node scripts/verify-llm.cjs [provider] [model]
-//   provider defaults to hive (DeepSeek on theHive); see PROVIDERS in shared/extract.js.
-//   For provider custom also set ZMC_BASE_URL.
+// Usage: LLM_API_KEY=... node scripts/verify-llm.cjs [provider] [model]
+//   provider defaults to hive (DeepSeek on theHive); see PROVIDERS in shared/llmProviders.js.
+//   For provider custom also set LLM_BASE_URL.
 // The key is read from the environment only and is never printed or written.
-const fs = require('node:fs');
-const path = require('node:path');
-const codex = require('../extension/shared/codex.js');
-const zeta = require('../extension/shared/zeta.js');
-const extract = require('../extension/shared/extract.js');
-const graph = require('../extension/shared/graph.js');
+const codexRules = require('../extension/shared/codexRules.js');
+const knowledgeGraph = require('../extension/shared/knowledgeGraph.js');
+const llmAnalyzer = require('../extension/shared/llmAnalyzer.js');
+const llmProviders = require('../extension/shared/llmProviders.js');
+const questionSuggestions = require('../extension/shared/questionSuggestions.js');
+const zetaApi = require('../extension/shared/zetaApi.js');
+const { CHARACTER_NAMES, PLAYER_NAME, loadRealRoomTurns } = require('../test/fixtureLoader.js');
 
-const CHARACTERS = ['유즈', '쿠레아'];
-const PLAYER = '하정';
-const KINDS = ['fact', 'relation', 'thread', 'resolved'];
+const CANDIDATE_KINDS = ['fact', 'relation', 'thread', 'resolved'];
 
-const quote = (text) => String(text || '').replace(/\s+/g, ' ').slice(0, 70);
+const shortQuote = (text) => String(text || '').replace(/\s+/g, ' ').slice(0, 70);
 
-async function main() {
-  const apiKey = process.env.ZMC_API_KEY;
-  if (!apiKey) throw new Error('ZMC_API_KEY is not set');
-  const provider = process.argv[2] || 'hive';
-  const settings = { provider, apiKey, model: process.argv[3] || '', baseUrl: process.env.ZMC_BASE_URL || '' };
-  const { messages } = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'test/fixtures/history-real.json'), 'utf8'));
-  const entry = codex.emptyEntry('plot', '');
-  const totals = Object.fromEntries(KINDS.map((k) => [k, { passed: 0, rejected: 0 }]));
-
-  console.log(`provider: ${provider}, model: ${settings.model || extract.PROVIDERS[provider].model}`);
-  for (const turn of zeta.historyTurns(messages)) {
-    const names = codex.replyCharacters(turn.reply, CHARACTERS, PLAYER);
-    console.log(`\n[${turn.reply.id}] ${PLAYER}: ${turn.userText}`);
-    const started = Date.now();
-    let found;
-    try {
-      found = await extract.llmAnalysis(settings, { reply: turn.reply, characterNames: names, userName: PLAYER, userText: turn.userText, entry });
-    } catch (err) {
-      console.log(`  error: ${err.message}`);
-      continue;
-    }
-    console.log(`  (${Date.now() - started} ms)`);
-    const meta = { roomId: turn.reply.roomId, messageId: turn.reply.id, at: Date.now() };
-    const result = graph.applyTurn(entry, turn.reply, found, { names, userName: PLAYER, meta });
-
-    for (const f of result.added) {
-      const by = f.speaker ? ` (말한 사람: ${f.speaker})` : '';
-      console.log(`  PASS fact     ${f.character}${by} / ${f.category}: ${f.fact}\n                evidence: ${quote(f.evidence)}`);
-    }
-    for (const r of result.relations) console.log(`  PASS relation ${r.from} -> ${r.to}: ${r.label}\n                evidence: ${quote(r.evidence)}`);
-    for (const t of result.threads) console.log(`  PASS thread   ${t.id} ${t.character}: ${t.title}\n                foreshadow: ${quote(t.foreshadow)}\n                trigger: ${t.trigger}`);
-    for (const t of result.resolved) console.log(`  PASS resolved ${t.id} ${t.character}: ${t.title} <- payoff: ${t.payoff.fact}`);
-    for (const r of result.rejected) {
-      const c = r.candidate || {};
-      console.log(`  FAIL ${r.kind.padEnd(8)} (${r.reason}) ${c.character || c.from || c.thread || ''}${c.speaker ? ` (speaker ${c.speaker})` : ''}: ${c.fact || c.label || c.title || ''}\n                quote: ${quote(c.evidence || c.foreshadow)}`);
-    }
-    totals.fact.passed += result.added.length;
-    totals.resolved.passed += result.resolved.length;
-    totals.relation.passed += result.relations.length;
-    totals.thread.passed += result.threads.length;
-    for (const r of result.rejected) totals[r.kind].rejected += 1;
-
-    const kept = graph.pickSuggestions(entry, names, PLAYER, found.suggestions, [turn.userText]);
-    const dropped = found.suggestions.filter((s) => !kept.some((k) => k.source === 'llm' && k.text === String(s.text || '').trim()));
-    entry.suggestions = kept;
-    const raw = found.suggestions.length;
-    console.log(`  suggestions (model ${raw}, kept ${kept.filter((s) => s.source === 'llm').length}):`);
-    for (const s of entry.suggestions) console.log(`    - [${s.kindLabel}, ${s.source}] ${s.text}\n        ${s.reason}`);
-    for (const s of dropped) console.log(`    x not used: ${s.text} ${JSON.stringify(s.target)}`);
+function printChanges(changes) {
+  for (const fragment of changes.added) {
+    const saidBy = fragment.speaker ? ` (말한 사람: ${fragment.speaker})` : '';
+    console.log(`  PASS fact     ${fragment.character}${saidBy} / ${fragment.category}: ${fragment.fact}\n                evidence: ${shortQuote(fragment.evidence)}`);
   }
-
-  console.log('\nsummary');
-  for (const kind of KINDS) console.log(`  ${kind.padEnd(8)} passed ${totals[kind].passed}, rejected ${totals[kind].rejected}`);
-  const blood = Object.values(entry.characters)
-    .flatMap((c) => c.fragments)
-    .filter((f) => f.evidence.includes('피 냄새'));
-  console.log(`  "피 냄새도 좋고" stored as: ${blood.map((f) => `${f.character}/${f.category}${f.speaker ? ` (said by ${f.speaker})` : ''}`).join(', ') || 'not stored'}`);
-  for (const name of CHARACTERS) {
-    const c = entry.characters[name] || { name, fragments: [] };
-    console.log(`  ${name}: pages ${codex.unlockedCategories(c, entry.relations).join(', ') || '-'}`);
+  for (const relation of changes.relations) console.log(`  PASS relation ${relation.from} -> ${relation.to}: ${relation.label}\n                evidence: ${shortQuote(relation.evidence)}`);
+  for (const thread of changes.threads) console.log(`  PASS thread   ${thread.id} ${thread.character}: ${thread.title}\n                foreshadow: ${shortQuote(thread.foreshadow)}\n                trigger: ${thread.trigger}`);
+  for (const thread of changes.resolved) console.log(`  PASS resolved ${thread.id} ${thread.character}: ${thread.title} <- payoff: ${thread.payoff.fact}`);
+  for (const rejection of changes.rejected) {
+    const candidate = rejection.candidate || {};
+    const subject = candidate.character || candidate.from || candidate.thread || '';
+    const speaker = candidate.speaker ? ` (speaker ${candidate.speaker})` : '';
+    const content = candidate.fact || candidate.label || candidate.title || '';
+    console.log(`  FAIL ${rejection.kind.padEnd(8)} (${rejection.reason}) ${subject}${speaker}: ${content}\n                quote: ${shortQuote(candidate.evidence || candidate.foreshadow)}`);
   }
 }
 
-main().catch((err) => {
-  console.error(err.message);
+async function main() {
+  const apiKey = process.env.LLM_API_KEY;
+  if (!apiKey) throw new Error('LLM_API_KEY is not set');
+  const provider = process.argv[2] || 'hive';
+  const settings = { provider, apiKey, model: process.argv[3] || '', baseUrl: process.env.LLM_BASE_URL || '' };
+  const graph = knowledgeGraph.createEmptyGraph('plot', '');
+  const totals = Object.fromEntries(CANDIDATE_KINDS.map((kind) => [kind, { passed: 0, rejected: 0 }]));
+
+  console.log(`provider: ${provider}, model: ${settings.model || llmProviders.findProvider(provider).defaultModel}`);
+  for (const turn of loadRealRoomTurns()) {
+    const characterNames = zetaApi.listCharactersInReply(turn.reply, CHARACTER_NAMES, PLAYER_NAME);
+    console.log(`\n[${turn.reply.id}] ${PLAYER_NAME}: ${turn.userText}`);
+    const startedAt = Date.now();
+    let findings;
+    try {
+      findings = await llmAnalyzer.analyzeReply({ reply: turn.reply, characterNames, userName: PLAYER_NAME, userText: turn.userText, graph, settings });
+    } catch (error) {
+      console.log(`  error: ${error.message}`);
+      continue;
+    }
+    console.log(`  (${Date.now() - startedAt} ms)`);
+    const source = { roomId: turn.reply.roomId, messageId: turn.reply.id, at: Date.now() };
+    const changes = knowledgeGraph.applyReplyFindings(graph, turn.reply, findings, { characterNames, userName: PLAYER_NAME, source });
+    printChanges(changes);
+    totals.fact.passed += changes.added.length;
+    totals.resolved.passed += changes.resolved.length;
+    totals.relation.passed += changes.relations.length;
+    totals.thread.passed += changes.threads.length;
+    for (const rejection of changes.rejected) totals[rejection.kind].rejected += 1;
+
+    const cards = questionSuggestions.chooseSuggestions(graph, characterNames, PLAYER_NAME, findings.suggestions, [turn.userText]);
+    const isUsed = (suggestion) => cards.some((card) => card.source === 'llm' && card.text === String(suggestion.text || '').trim());
+    graph.suggestions = cards;
+    console.log(`  suggestions (model ${findings.suggestions.length}, kept ${cards.filter((card) => card.source === 'llm').length}):`);
+    for (const card of cards) console.log(`    - [${card.kindLabel}, ${card.source}] ${card.text}\n        ${card.reason}`);
+    for (const suggestion of findings.suggestions.filter((item) => !isUsed(item))) console.log(`    x not used: ${suggestion.text} ${JSON.stringify(suggestion.target)}`);
+  }
+
+  console.log('\nsummary');
+  for (const kind of CANDIDATE_KINDS) console.log(`  ${kind.padEnd(8)} passed ${totals[kind].passed}, rejected ${totals[kind].rejected}`);
+  // The misattribution this check was written for: 유즈 says this about 쿠레아.
+  const bloodFragments = Object.values(graph.characters)
+    .flatMap((character) => character.fragments)
+    .filter((fragment) => fragment.evidence.includes('피 냄새'));
+  const describeFragment = (fragment) => `${fragment.character}/${fragment.category}${fragment.speaker ? ` (said by ${fragment.speaker})` : ''}`;
+  console.log(`  "피 냄새도 좋고" stored as: ${bloodFragments.map(describeFragment).join(', ') || 'not stored'}`);
+  for (const name of CHARACTER_NAMES) {
+    const character = graph.characters[name] || { name, fragments: [] };
+    console.log(`  ${name}: pages ${codexRules.listOpenCategories(character, graph.relations).join(', ') || '-'}`);
+  }
+}
+
+main().catch((error) => {
+  console.error(error.message);
   process.exitCode = 1;
 });
