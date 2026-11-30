@@ -1,8 +1,9 @@
+/* Colours and shapes from ../theme/zetaTheme.css, like the side panel. */
 body {
   margin: 0;
-  background: #151516;
-  color: #f2f2f3;
-  font: 14px/1.6 -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  background: var(--zeta-bg);
+  color: var(--zeta-text);
+  font: 14px/1.6 var(--zeta-font);
 }
 main {
   max-width: 560px;
@@ -17,8 +18,8 @@ h2 {
   margin-top: 32px;
 }
 fieldset {
-  border: 1px solid #34343a;
-  border-radius: 12px;
+  border: 1px solid var(--zeta-border);
+  border-radius: var(--zeta-radius-md);
   padding: 12px 16px;
   margin: 0 0 16px;
 }
@@ -41,37 +42,44 @@ label {
 .choice input {
   margin-top: 5px;
 }
+.choice input {
+  accent-color: var(--zeta-primary);
+}
+input[type='number'] {
+  width: 96px;
+}
 select,
 input[type='text'],
-input[type='password'] {
+input[type='password'],
+input[type='number'] {
   display: block;
   width: 100%;
   box-sizing: border-box;
   margin-top: 4px;
   padding: 8px 10px;
-  border: 1px solid #34343a;
-  border-radius: 8px;
-  background: #26262a;
+  border: 1px solid var(--zeta-border);
+  border-radius: var(--zeta-radius-sm);
+  background: var(--zeta-surface);
   color: inherit;
   font: inherit;
 }
 .note {
-  color: #9a9aa3;
+  color: var(--zeta-text-muted);
   font-size: 12px;
 }
 button {
   padding: 8px 16px;
   border: 0;
-  border-radius: 10px;
-  background: #7b61ff;
-  color: #fff;
+  border-radius: var(--zeta-radius-md);
+  background: var(--zeta-primary);
+  color: var(--zeta-text);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
 #clear {
-  background: #26262a;
-  border: 1px solid #34343a;
+  background: var(--zeta-surface);
+  border: 1px solid var(--zeta-border);
 }
 .actions {
   display: flex;
@@ -79,7 +87,7 @@ button {
   gap: 12px;
 }
 #saved {
-  color: #9a9aa3;
+  color: var(--zeta-text-muted);
 }
 label .note {
   display: block;

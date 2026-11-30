@@ -4,7 +4,7 @@
 //   threads     [{ id, character, title, foreshadow, trigger, payoff?, status }]  story hooks
 //   suggestions the questions chosen after the last analysis
 //   seen        ids of replies already analysed
-// Loaded as a classic script (service worker, content scripts) and as a CommonJS module (tests).
+// Loaded as a classic script (service worker, content scripts, side panel) and as a CommonJS module (tests).
 (function (root) {
   'use strict';
 
@@ -88,7 +88,7 @@
   // findings: what an analyzer found in one reply, { facts, relations, threads, resolved }.
   // context:  { characterNames, userName, source: { roomId, messageId, at } }
   // Every candidate is checked against the reply first. Returns what changed (for the
-  // panel's notifications) and every rejected candidate with its reason.
+  // notices over the chat) and every rejected candidate with its reason.
   function applyReplyFindings(graph, reply, findings, context) {
     fillMissingGraphFields(graph);
     const { characterNames, userName, source } = context;

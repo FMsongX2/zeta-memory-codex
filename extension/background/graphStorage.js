@@ -1,7 +1,8 @@
 // Reads and writes chrome.storage.local for the service worker.
 //   codex:{plotId}  the plot's knowledge graph (one graph per plot, shared by all its rooms)
-//   room:{roomId}   plotId, so the panel can draw the graph right after a reload
-//   settings        { mode: 'rules' | 'llm', provider, apiKey, model, baseUrl }
+//   room:{roomId}   plotId, so the badge can show progress right after a reload
+//   settings        { mode: 'rules' | 'llm', provider, apiKey, model, baseUrl,
+//                     suggestionNoticeEnabled, suggestionDelaySeconds }
 (function (root) {
   'use strict';
 
@@ -15,7 +16,7 @@
   }
 
   // plot: { id, name, characters: [{ name, imageUrl }] } from the room API. Characters the
-  // graph has not met yet get an empty entry so the panel can show their locked pages.
+  // graph has not met yet get an empty entry so the side panel can show their locked pages.
   async function loadPlotGraph(plot) {
     const key = `codex:${plot.id}`;
     const stored = (await chrome.storage.local.get(key))[key];

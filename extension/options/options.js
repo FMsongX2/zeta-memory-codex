@@ -1,8 +1,9 @@
-// Settings page: analysis mode, LLM provider/key/model/base URL, and the stored graphs.
+// Settings page: analysis mode, LLM provider/key/model/base URL, the suggestion notice, and
+// the stored graphs.
 (() => {
   'use strict';
 
-  const { codexRules, llmProviders } = globalThis.ZetaCodex;
+  const { codexRules, llmProviders, suggestionNoticeRules } = globalThis.ZetaCodex;
   const DEFAULT_SETTINGS = { mode: 'rules', provider: 'hive', apiKey: '', model: '', baseUrl: '' };
   const form = document.getElementById('settings');
   const saveStatus = document.getElementById('saved');
@@ -22,6 +23,9 @@
     form.apiKey.value = current.apiKey;
     form.model.value = current.model;
     form.baseUrl.value = current.baseUrl;
+    const notice = suggestionNoticeRules.readNoticeSettings(current);
+    form.suggestionNoticeDisabled.checked = !notice.isEnabled;
+    form.suggestionDelaySeconds.value = notice.delayMilliseconds / 1000;
     updateFieldVisibility();
     await listStoredGraphs();
   }
@@ -66,6 +70,8 @@
       apiKey: form.apiKey.value.trim(),
       model: form.model.value.trim(),
       baseUrl: form.baseUrl.value.trim(),
+      suggestionNoticeEnabled: !form.suggestionNoticeDisabled.checked,
+      suggestionDelaySeconds: suggestionNoticeRules.readNoticeSettings({ suggestionDelaySeconds: form.suggestionDelaySeconds.value }).delayMilliseconds / 1000,
     };
     let isPermissionGranted;
     try {

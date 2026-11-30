@@ -3,7 +3,7 @@
 // Why: a model can write plausible memories the character never said. Requiring a quote
 // that is literally in the reply, and checking it in code, keeps the codex a record of
 // what the character actually told the player.
-// Loaded as a classic script (service worker, content scripts) and as a CommonJS module (tests).
+// Loaded as a classic script (service worker, content scripts, side panel) and as a CommonJS module (tests).
 (function (root) {
   'use strict';
 

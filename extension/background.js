@@ -1,5 +1,5 @@
-// Service worker: the only place that analyses replies and writes chrome.storage.
-// Content scripts and the options page talk to it with chrome.runtime messages.
+// Service worker: the only place that analyses replies and writes chrome.storage, and the
+// one that opens the side panel. Content scripts talk to it with chrome.runtime messages.
 importScripts(
   'shared/codexRules.js',
   'shared/zetaApi.js',
@@ -24,8 +24,8 @@ function runOneAtATime(task) {
   return run;
 }
 
-// The chat input lives in the frame.pingpong.ai iframe, which the panel cannot reach. A tab
-// message goes to every frame of the tab, where chatInputFiller.js answers.
+// The chat input lives in the frame.pingpong.ai iframe, which the zeta-ai.io page cannot
+// reach. A tab message goes to every frame of the tab, where chatInputFiller.js answers.
 async function forwardQuestionToChatFrame({ text }, sender) {
   try {
     const answer = await chrome.tabs.sendMessage(sender.tab.id, { type: 'fillChatInput', text });
@@ -39,7 +39,9 @@ const messageHandlers = {
   analyzeTurns: (message) => runOneAtATime(() => replyAnalysis.analyzeTurns(message)),
   rememberPlot: (message) => runOneAtATime(() => replyAnalysis.rememberRoomPlot(message)),
   putQuestionInChatBox: forwardQuestionToChatFrame,
-  openOptions: () => chrome.runtime.openOptionsPage().then(() => ({ ok: true })),
+  // Called from the badge click; Chrome only opens the panel while that click's user gesture
+  // lasts, so nothing may be awaited before open().
+  openSidePanel: (message, sender) => chrome.sidePanel.open({ tabId: sender.tab.id }).then(() => ({ opened: true })),
 };
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -49,4 +51,5 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   return true; // keeps sendResponse valid until the async handler finishes
 });
 
-chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage());
+// The toolbar icon opens the side panel as well; settings are a button inside it.
+chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});

@@ -1,0 +1,61 @@
+/* Design tokens taken from Zeta's own web app, so the badge, the notices over the chat and
+ * the side panel read as part of Zeta rather than a foreign overlay.
+ *
+ * Sources (checked 2026-11-30):
+ *   [css]   https://web-cdn.zeta-ai.io/_next/static/chunks/0_g6y0jmhpbiv.css, Zeta's Tailwind build
+ *           (class name in brackets, e.g. bg-primary-400)
+ *   [body]  <body> of https://zeta-ai.io/ko: bg-gray-main body16 font-pretendard text-white,
+ *           style="--font-pretendard:'Pretendard Variable', 'Pretendard JP Variable'"
+ *   [chat]  pixels of the logged-in chat composer (docs/screenshots/03-suggestion-fills-input.png)
+ *
+ * Loaded into the content scripts' shadow roots and by the side panel page; :host covers the
+ * first, :root the second.
+ */
+:root,
+:host {
+  /* Type: Pretendard as Zeta sets it [body]; the side panel has no web font and falls back. */
+  --zeta-font: 'Pretendard Variable', 'Pretendard JP Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  --zeta-text-body2: 0.875rem; /* [css] .body2 font-size, line-height 1.25rem */
+  --zeta-line-body2: 1.25rem;
+  --zeta-text-caption1: 0.75rem; /* [css] .caption1 font-size, line-height 1rem */
+  --zeta-line-caption1: 1rem;
+  --zeta-text-caption2: 0.625rem; /* [css] .caption2, weight 500 */
+
+  /* Surfaces, darkest to lightest. */
+  --zeta-black: #000; /* [chat] chat background */
+  --zeta-bg: #151516; /* [css] bg-gray-main, page background */
+  --zeta-surface: #212122; /* [css] bg-gray-sub1, composer box */
+  --zeta-surface-raised: #2c2c2d; /* [chat] '무료' chip and composer buttons */
+  --zeta-surface-strong: #333; /* [css] bg-gray-sub2 */
+  --zeta-border: #3e3e41; /* [css] border-gray-800 */
+  --zeta-border-strong: #525457; /* [css] border-gray-sub3 */
+
+  /* Text greys. */
+  --zeta-text: #fff; /* [body] text-white */
+  --zeta-text-secondary: #d1d5db; /* [css] text-gray-300 */
+  --zeta-text-muted: #858d9b; /* [css] text-gray-500 */
+  --zeta-text-faint: #737883; /* [css] text-gray-600 */
+
+  /* Primary purple; the send button is primary-400 [chat]. */
+  --zeta-primary: #6728ff; /* [css] bg-primary-400 */
+  --zeta-primary-strong: #5220cc; /* [css] text-primary-500 */
+  --zeta-primary-soft: #7c67ff; /* [css] bg-primary-300 */
+  --zeta-primary-light: #a799ff; /* [css] bg-primary-200 */
+  --zeta-primary-tint: rgba(103, 40, 255, 0.16); /* primary-400 at 16%, for selected states */
+
+  --zeta-success: #039855; /* [css] bg-success-main */
+  --zeta-error: #d92d20; /* [css] bg-error-main */
+
+  /* Shapes. */
+  --zeta-radius-chip: 9999px; /* [css] rounded-full, used by Zeta's chips and round buttons */
+  --zeta-radius-sm: 0.375rem; /* [css] rounded-6, small tags */
+  --zeta-radius-md: 0.75rem; /* [css] rounded-12 */
+  --zeta-radius-lg: 1rem; /* [css] rounded-16, cards and sheets */
+  --zeta-shadow-floating: 0 3.72px 11.17px -1.86px rgba(0, 0, 0, 0.08), 0 2.79px 5.59px -2.79px rgba(0, 0, 0, 0.12); /* [css] shadow-300 */
+  --zeta-shadow-sheet: 0 8px 24px rgba(0, 0, 0, 0.45); /* [css] shadow-[0_8px_24px_rgba(0,0,0,0.45)] */
+
+  /* The extension's own meanings, not Zeta tokens: a thread waiting to be resolved and a
+     resolved one. Amber and green so they never read as a primary action. */
+  --codex-thread: #f0a646;
+  --codex-resolved: #4cc38a;
+}

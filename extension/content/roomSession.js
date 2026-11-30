@@ -20,7 +20,8 @@
     }
   }
 
-  // onChange(): redraw. onReplyFinished(turn): a new reply was streamed and should be analysed.
+  // onChange(): the badge and side panel should update.
+  // onReplyFinished(turn): a new reply was streamed and should be analysed.
   // onPlotLoaded(plot, roomId): the room API answered; the service worker links room and plot.
   function createRoomSession({ onChange, onReplyFinished, onPlotLoaded }) {
     const state = {
@@ -47,7 +48,7 @@
       onChange({ isNewPlot });
     }
 
-    // After a reload the panel can draw the stored graph before the room API answers.
+    // After a reload the badge can show the stored graph before the room API answers.
     async function restoreFromStorage(roomId) {
       const roomKey = `room:${roomId}`;
       const plotId = (await chrome.storage.local.get(roomKey))[roomKey];
@@ -92,6 +93,12 @@
       }
     }
 
+    // Past replies Zeta loaded that the graph has not analysed yet.
+    function listUnanalyzedTurns() {
+      const turns = zetaApi.pairRepliesWithPlayerLines([...state.messagesById.values()]);
+      return turns.filter((turn) => !(state.graph && knowledgeGraph.hasProcessedReply(state.graph, turn.reply.id)));
+    }
+
     function resetForRoom(roomId) {
       state.plot = null;
       state.graph = null;
@@ -114,7 +121,7 @@
     });
     if (state.roomId) restoreFromStorage(state.roomId);
 
-    return { state, readRoomIdFromUrl, handleApiRecord, restoreFromStorage, resetForRoom };
+    return { state, readRoomIdFromUrl, handleApiRecord, restoreFromStorage, resetForRoom, listUnanalyzedTurns };
   }
 
   root.ZetaCodex.createRoomSession = createRoomSession;

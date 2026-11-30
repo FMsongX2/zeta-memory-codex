@@ -1,7 +1,7 @@
-// Places the nodes of one character's knowledge graph on two rings for the panel's SVG:
+// Places the nodes of one character's knowledge graph on two rings for the side panel's SVG:
 // the six pages on the inner ring, other characters, the player and the character's
 // threads on the outer ring. Pure geometry, so it is tested without a browser.
-// Loaded as a classic script (content scripts) and as a CommonJS module (tests).
+// Loaded as a classic script (side panel) and as a CommonJS module (tests).
 (function (root) {
   'use strict';
 

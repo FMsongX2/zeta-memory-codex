@@ -1,5 +1,5 @@
 // Codex rules: the six pages every character has and the relationship stages they unlock.
-// Loaded as a classic script (service worker, content scripts, options page) and as a CommonJS module (tests).
+// Loaded as a classic script (service worker, content scripts, side panel, options page) and as a CommonJS module (tests).
 (function (root) {
   'use strict';
 

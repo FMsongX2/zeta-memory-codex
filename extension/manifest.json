@@ -1,61 +1,79 @@
 {
   "manifest_version": 3,
   "name": "제타 캐릭터 기억 도감",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "제타 캐릭터와 나눈 대화로 지식 그래프를 그리고, 떡밥과 잠긴 기억을 노리는 다음 질문을 추천합니다.",
-  "permissions": ["storage"],
+  "permissions": [
+    "storage",
+    "sidePanel"
+  ],
   "host_permissions": [
     "https://api-cdn.thehive.ai/*",
     "https://generativelanguage.googleapis.com/*",
     "https://api.openai.com/*",
     "https://api.anthropic.com/*"
   ],
-  "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
   "background": {
     "service_worker": "background.js"
   },
   "content_scripts": [
     {
-      "matches": ["https://zeta-ai.io/*"],
-      "js": ["content/fetchInterceptor.js"],
+      "matches": [
+        "https://zeta-ai.io/*"
+      ],
+      "js": [
+        "content/fetchInterceptor.js"
+      ],
       "run_at": "document_start",
       "world": "MAIN"
     },
     {
-      "matches": ["https://zeta-ai.io/*"],
+      "matches": [
+        "https://zeta-ai.io/*"
+      ],
       "js": [
         "shared/codexRules.js",
         "shared/zetaApi.js",
         "shared/evidenceCheck.js",
         "shared/knowledgeGraph.js",
-        "shared/questionSuggestions.js",
-        "shared/graphLayout.js",
+        "shared/plotProgress.js",
+        "shared/suggestionNoticeRules.js",
         "content/roomSession.js",
-        "content/panelModel.js",
-        "content/panel/htmlHelpers.js",
-        "content/panel/suggestionCards.js",
-        "content/panel/roadmap.js",
-        "content/panel/threadList.js",
-        "content/panel/codexCards.js",
-        "content/panel/graphView.js",
-        "content/panel/panelLayout.js",
-        "content/panel/notifications.js",
+        "content/memoryBadge.js",
+        "content/chatNotices.js",
         "content/main.js"
       ],
       "run_at": "document_start"
     },
     {
-      "matches": ["https://frame.pingpong.ai/*"],
-      "js": ["content/chatInputFiller.js"],
+      "matches": [
+        "https://frame.pingpong.ai/*"
+      ],
+      "js": [
+        "content/chatInputFiller.js"
+      ],
       "all_frames": true
     }
   ],
   "web_accessible_resources": [
     {
-      "resources": ["content/panel/panel.css"],
-      "matches": ["https://zeta-ai.io/*"]
+      "resources": [
+        "theme/zetaTheme.css",
+        "content/pageWidgets.css"
+      ],
+      "matches": [
+        "https://zeta-ai.io/*"
+      ]
     }
   ],
+  "side_panel": {
+    "default_path": "sidepanel/sidepanel.html"
+  },
   "options_page": "options/options.html",
   "icons": {
     "16": "icons/icon16.png",
@@ -63,7 +81,7 @@
     "128": "icons/icon128.png"
   },
   "action": {
-    "default_title": "제타 캐릭터 기억 도감 설정",
+    "default_title": "기억 도감 열기",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png"

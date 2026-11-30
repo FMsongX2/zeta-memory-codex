@@ -1,9 +1,9 @@
-// Chooses the three suggested questions shown at the top of the panel.
+// Chooses the three suggested questions: the notice over the chat and the top of the side panel.
 // One card per follow-up type, after Hu et al. (CSCW 2024):
 //   concept  "방금 나온 이야기": an open thread (aimed at its trigger) or a fact just revealed
 //   related  "관련 인물": a neighbour in the graph, another character or the player
 //   general  "잠긴 칸": a broad question for a page that is still locked
-// Loaded as a classic script (service worker, content scripts) and as a CommonJS module (tests).
+// Loaded as a classic script (service worker, side panel) and as a CommonJS module (tests).
 (function (root) {
   'use strict';
 

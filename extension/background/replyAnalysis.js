@@ -19,7 +19,7 @@
   }
 
   // A failed model call must not lose the reply: it is analysed by the rules instead and the
-  // error is shown in the panel.
+  // error is shown in the side panel.
   async function analyzeOneReply(analysisInput, settings) {
     if (!isLlmEnabled(settings)) return { findings: await ruleAnalyzer.analyzeReply(analysisInput), error: '' };
     try {

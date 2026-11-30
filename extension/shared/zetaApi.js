@@ -1,6 +1,6 @@
 // Reads Zeta's web API (api.zeta-ai.io) as the page's own fetch calls see it: which call a
 // request is, the finished reply inside a stream, and the plot, persona and history shapes.
-// Loaded as a classic script (content scripts, service worker) and as a CommonJS module (tests).
+// Loaded as a classic script (content scripts, service worker, side panel) and as a CommonJS module (tests).
 (function (root) {
   'use strict';
 

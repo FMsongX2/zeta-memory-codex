@@ -1,0 +1,231 @@
+/* The two things the extension puts on Zeta's page: the memory badge in the top-right corner
+   and the notice strip above the message box. Both live in a shadow root, so nothing here
+   leaks into Zeta's page. Shapes copy Zeta's composer: the badge looks like the '스냅샷'
+   chip, the notice card like the composer box, its kind label like the '무료' chip. */
+:host {
+  all: initial;
+  font-family: var(--zeta-font);
+  color: var(--zeta-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+button:focus-visible {
+  outline: 2px solid var(--zeta-primary-soft);
+  outline-offset: 2px;
+}
+
+/* ---------- memory badge ---------- */
+
+.memory-badge {
+  position: fixed;
+  top: 72px;
+  right: 16px;
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  border-radius: var(--zeta-radius-chip);
+  background: var(--zeta-bg);
+  border: 1px solid var(--zeta-surface-raised);
+  font-size: var(--zeta-text-caption1);
+  line-height: var(--zeta-line-caption1);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.memory-badge[hidden] {
+  display: none;
+}
+.memory-badge:hover {
+  background: var(--zeta-surface);
+}
+.memory-badge svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.memory-badge .count {
+  color: var(--zeta-text-muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+/* New memories since the side panel was last opened. */
+.memory-badge .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--zeta-primary-soft);
+}
+
+/* ---------- notice strip above the message box ---------- */
+
+.notice-strip {
+  position: fixed;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.notice-strip > * {
+  pointer-events: auto;
+}
+
+/* Short note: a page opened or a thread resolved. */
+.note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 6px 14px 6px 6px;
+  border-radius: var(--zeta-radius-chip);
+  background: var(--zeta-surface-raised);
+  box-shadow: var(--zeta-shadow-sheet);
+  font-size: var(--zeta-text-caption1);
+  line-height: var(--zeta-line-caption1);
+  animation: rise-in 200ms ease-out;
+}
+.note .label {
+  padding: 3px 8px;
+  border-radius: var(--zeta-radius-chip);
+  background: var(--zeta-primary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.note.resolved .label {
+  background: var(--zeta-success);
+}
+.note .text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Suggested questions: one thin card at a time, swiped through. */
+.suggestion-notice {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 8px 10px 14px;
+  border-radius: var(--zeta-radius-lg);
+  background: var(--zeta-surface);
+  border: 1px solid var(--zeta-border);
+  box-shadow: var(--zeta-shadow-sheet);
+  touch-action: pan-y;
+  user-select: none;
+  animation: rise-in 200ms ease-out;
+}
+.suggestion-notice .bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.suggestion-notice .kind {
+  padding: 3px 8px;
+  border-radius: var(--zeta-radius-chip);
+  background: var(--zeta-surface-raised);
+  color: var(--zeta-text-secondary);
+  font-size: var(--zeta-text-caption1);
+  line-height: var(--zeta-line-caption1);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.suggestion-notice .kind.concept {
+  color: var(--codex-thread);
+}
+.suggestion-notice .kind.general {
+  color: var(--zeta-primary-light);
+}
+.suggestion-notice .hint {
+  flex: 1;
+  min-width: 0;
+  color: var(--zeta-text-faint);
+  font-size: var(--zeta-text-caption1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.suggestion-notice .dots {
+  display: flex;
+  gap: 4px;
+}
+.suggestion-notice .dots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--zeta-border-strong);
+}
+.suggestion-notice .dots span.current {
+  background: var(--zeta-primary-soft);
+}
+.suggestion-notice .icon-button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--zeta-text-muted);
+}
+.suggestion-notice .icon-button:hover {
+  background: var(--zeta-surface-raised);
+  color: var(--zeta-text);
+}
+.suggestion-notice .icon-button svg {
+  width: 14px;
+  height: 14px;
+}
+.suggestion-notice .question {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 2px 6px 0 0;
+  text-align: left;
+  font-size: var(--zeta-text-body2);
+  line-height: var(--zeta-line-body2);
+  font-weight: 500;
+}
+.suggestion-notice .question:hover {
+  color: var(--zeta-primary-light);
+}
+.suggestion-notice .question.from-next {
+  animation: slide-from-right 180ms ease-out;
+}
+.suggestion-notice .question.from-previous {
+  animation: slide-from-left 180ms ease-out;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes slide-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes slide-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note,
+  .suggestion-notice,
+  .suggestion-notice .question {
+    animation: none !important;
+  }
+}
