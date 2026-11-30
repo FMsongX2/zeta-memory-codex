@@ -9,6 +9,8 @@
   --muted: #9a9aa3;
   --accent: #7b61ff;
   --accent-soft: rgba(123, 97, 255, 0.16);
+  --thread: #f0a646;
+  --resolved: #4cc38a;
 }
 
 button {
@@ -74,6 +76,7 @@ header {
 
 .body {
   overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
   padding: 12px 14px;
@@ -97,7 +100,7 @@ header {
   border: 1px solid transparent;
   white-space: nowrap;
 }
-.tab[aria-selected='true'] {
+.tab[aria-pressed='true'] {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
@@ -315,7 +318,321 @@ footer {
   }
 }
 
+/* Suggested questions: the first thing in the panel. */
+.suggest {
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  border: 1px solid rgba(123, 97, 255, 0.55);
+}
+.suggest h2 {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+.suggest ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.suggestion {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  text-align: left;
+}
+.suggestion.concept {
+  border-left-color: var(--thread);
+}
+.suggestion.related {
+  border-left-color: #8a8a95;
+}
+.suggestion .kind {
+  color: #c9bcff;
+  font-size: 11px;
+  font-weight: 600;
+}
+.suggestion.concept .kind {
+  color: #f6c98a;
+}
+.suggestion.related .kind {
+  color: #c4c4cc;
+}
+.trigger {
+  margin: 0;
+  color: #f6c98a;
+  font-size: 12px;
+}
+.suggestion:hover {
+  border-color: var(--accent);
+}
+.suggestion .q {
+  font-weight: 600;
+}
+.suggestion .why {
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.suggestion .kind,
+.suggestion .q,
+.suggestion .why {
+  max-width: 100%;
+}
+.suggest .note {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.views {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.views button {
+  padding: 6px 10px;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.views button[aria-selected='true'] {
+  color: #fff;
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+
+/* Knowledge graph (SVG, no library). */
+.graph {
+  margin: 0;
+}
+.graph svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.edge {
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+.edge.fact {
+  stroke: rgba(123, 97, 255, 0.7);
+}
+.edge.locked {
+  stroke-dasharray: 3 4;
+}
+.edge.relation {
+  stroke: #8a8a95;
+}
+.edge.thread {
+  stroke: var(--thread);
+  stroke-dasharray: 5 4;
+}
+.edge.thread-resolved,
+.edge.resolves {
+  stroke: var(--resolved);
+}
+.edge.resolves {
+  stroke-dasharray: 2 3;
+}
+.edge-label {
+  fill: #d6d6db;
+  font-size: 9px;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 3px;
+}
+.node {
+  cursor: pointer;
+}
+.node:focus {
+  outline: none;
+}
+.node circle {
+  fill: var(--card);
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+.node.center circle {
+  fill: var(--accent);
+  stroke: #c9bcff;
+}
+.node.category.open circle {
+  fill: rgba(123, 97, 255, 0.35);
+  stroke: var(--accent);
+}
+.node.category.locked circle {
+  stroke-dasharray: 3 3;
+}
+.node.person circle,
+.node.player circle {
+  fill: #2f2f35;
+  stroke: #8a8a95;
+}
+.node.player circle {
+  stroke-dasharray: 2 2;
+}
+.node.thread.open circle {
+  fill: rgba(240, 166, 70, 0.2);
+  stroke: var(--thread);
+}
+.node.thread.resolved circle {
+  fill: rgba(76, 195, 138, 0.2);
+  stroke: var(--resolved);
+}
+.node.selected circle,
+.node:focus-visible circle {
+  stroke: #fff;
+  stroke-width: 2.5;
+}
+.node.fresh circle {
+  animation: node-unlock 1200ms ease;
+}
+@keyframes node-unlock {
+  0% {
+    stroke-width: 8;
+  }
+}
+.node text {
+  pointer-events: none;
+}
+.node .inner,
+.node.category .label {
+  text-anchor: middle;
+}
+.node .inner {
+  fill: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+.node .label {
+  fill: #c4c4cc;
+  font-size: 10px;
+}
+.node.category.locked .label {
+  fill: var(--muted);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 11px;
+}
+.legend .k::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+}
+.legend .open::before {
+  background: rgba(123, 97, 255, 0.35);
+  border-color: var(--accent);
+}
+.legend .locked::before {
+  border-style: dashed;
+}
+.legend .thread::before {
+  border-color: var(--thread);
+}
+.legend .resolved::before {
+  border-color: var(--resolved);
+}
+.detail {
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+.detail h3,
+.threads h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+.detail .hint {
+  margin-bottom: 6px;
+}
+cite {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  font-style: normal;
+}
+
+.threads {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.thread-item {
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--thread);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.thread-item.resolved {
+  border-left-color: var(--resolved);
+}
+.thread-item .ask,
+.detail .ask {
+  margin-top: 2px;
+}
+.badge {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+.badge.open {
+  background: rgba(240, 166, 70, 0.2);
+  color: var(--thread);
+}
+.badge.resolved {
+  background: rgba(76, 195, 138, 0.2);
+  color: var(--resolved);
+}
+.toast.thread {
+  border-color: var(--thread);
+  background: #33291b;
+}
+.toast.thread strong {
+  color: #f6c98a;
+}
+.toast.resolved {
+  border-color: var(--resolved);
+  background: #1f3329;
+}
+.toast.resolved strong {
+  color: #9be3bf;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .node.fresh circle,
   .card.fresh,
   .toast {
     animation: none;

@@ -1,14 +1,16 @@
 {
   "manifest_version": 3,
   "name": "제타 캐릭터 기억 도감",
-  "version": "0.1.0",
-  "description": "제타 캐릭터와 대화하며 끌어낸 과거·취향·속마음을 도감 칸으로 모읍니다.",
+  "version": "0.2.0",
+  "description": "제타 캐릭터와 나눈 대화로 지식 그래프를 그리고, 떡밥과 잠긴 기억을 노리는 다음 질문을 추천합니다.",
   "permissions": ["storage"],
   "host_permissions": [
+    "https://api-cdn.thehive.ai/*",
     "https://generativelanguage.googleapis.com/*",
     "https://api.openai.com/*",
     "https://api.anthropic.com/*"
   ],
+  "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
   "background": {
     "service_worker": "background.js"
   },
@@ -21,7 +23,7 @@
     },
     {
       "matches": ["https://zeta-ai.io/*"],
-      "js": ["shared/codex.js", "shared/zeta.js", "content/content.js"],
+      "js": ["shared/codex.js", "shared/zeta.js", "shared/graph.js", "content/content.js"],
       "run_at": "document_start"
     },
     {

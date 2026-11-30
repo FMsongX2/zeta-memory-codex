@@ -81,3 +81,10 @@ button {
 #saved {
   color: #9a9aa3;
 }
+label .note {
+  display: block;
+  margin-top: 4px;
+}
+[hidden] {
+  display: none !important;
+}

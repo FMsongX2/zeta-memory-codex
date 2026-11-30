@@ -1,6 +1,6 @@
 // Isolated-world content script on zeta-ai.io (top frame).
 // Receives API responses from hook.js, asks the service worker to extract memories,
-// and draws the codex panel from chrome.storage.
+// and draws the panel (suggested questions, graph, codex, threads) from chrome.storage.
 (() => {
   'use strict';
   if (window.top !== window) return;
@@ -9,21 +9,23 @@
   const LOCK_ICON =
     '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M5 7V5a3 3 0 1 1 6 0v2h.5A1.5 1.5 0 0 1 13 8.5v5a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 13.5v-5A1.5 1.5 0 0 1 4.5 7H5zm1.5 0h3V5a1.5 1.5 0 1 0-3 0v2z"/></svg>';
 
-  const PROVIDER_LABELS = { gemini: 'Gemini', openai: 'OpenAI', anthropic: 'Anthropic' };
+  const PROVIDER_LABELS = { hive: 'DeepSeek', gemini: 'Gemini', openai: 'OpenAI', anthropic: 'Anthropic', custom: '직접 입력' };
 
   const state = {
     roomId: roomIdFromUrl(),
     plot: null, // { id, name, imageUrl, characters: [{ name, imageUrl }] }
     userName: '',
-    entry: null, // stored codex for the plot
+    entry: null, // stored codex and knowledge graph for the plot
     history: new Map(), // messageId -> Zeta message, from the messages API
     selected: null, // character name shown in the panel
+    tab: 'graph', // graph | codex | threads
+    node: null, // graph node whose details are open
     collapsed: window.innerWidth < 1100,
     openQuotes: new Set(),
     fresh: new Set(), // "name:category" pages unlocked a moment ago (for the highlight)
     status: '',
     busy: false,
-    settings: { mode: 'rules', provider: 'gemini' },
+    settings: { mode: 'rules', provider: 'hive' },
   };
 
   // ---------- data in ----------
@@ -55,7 +57,9 @@
       setPlot(plot, kind.roomId);
       send({ type: 'plot', plot, roomId: kind.roomId });
     } else if (kind.type === 'persona') {
-      if (kind.roomId === roomIdFromUrl()) state.userName = data.name || '';
+      if (kind.roomId !== roomIdFromUrl()) return;
+      state.userName = data.name || '';
+      render();
     } else if (kind.type === 'messages') {
       if (kind.roomId !== roomIdFromUrl()) return;
       for (const message of data.messages || []) state.history.set(message.id, message);
@@ -84,7 +88,8 @@
 
   async function loadEntry() {
     const key = `codex:${state.plot.id}`;
-    state.entry = (await chrome.storage.local.get(key))[key] || null;
+    const stored = (await chrome.storage.local.get(key))[key];
+    state.entry = stored ? ZMC.upgradeEntry(stored) : null;
     render();
   }
 
@@ -99,7 +104,7 @@
     const characters = Object.values(entry.characters).map((c) => ({ name: c.name, imageUrl: c.imageUrl || '' }));
     state.plot = { id: plotId, name: entry.plotName, imageUrl: '', characters };
     state.roomId = roomId;
-    state.entry = entry;
+    state.entry = ZMC.upgradeEntry(entry);
     render();
   }
 
@@ -107,13 +112,15 @@
     if (area !== 'local') return;
     if (changes.settings) state.settings = { ...state.settings, ...changes.settings.newValue };
     const key = state.plot && `codex:${state.plot.id}`;
-    if (key && changes[key]) state.entry = changes[key].newValue || null;
+    if (key && changes[key]) state.entry = changes[key].newValue ? ZMC.upgradeEntry(changes[key].newValue) : null;
     if (changes.settings || (key && changes[key])) render();
   });
   chrome.storage.local.get('settings').then(({ settings }) => {
     state.settings = { ...state.settings, ...settings };
     render();
   });
+
+  // ---------- actions ----------
 
   // ---------- actions ----------
 
@@ -134,13 +141,17 @@
     if (result.error && !result.processed) {
       state.status = `추출 실패: ${result.error}`;
     } else {
-      for (const u of result.unlocked) {
-        state.fresh.add(`${u.character}:${u.category}`);
-        toast(u);
-      }
-      if (result.unlocked.length) state.selected = result.unlocked[result.unlocked.length - 1].character;
-      const found = `${result.added.length}개 기억 조각`;
-      state.status = doneLabel ? `${doneLabel}: 답변 ${result.processed}개에서 ${found}을 찾았습니다.` : `마지막 답변에서 ${found}을 찾았습니다.`;
+      for (const u of result.unlocked) state.fresh.add(`${u.character}:${u.category}`);
+      const pagesText = (u) => `${u.character} · ${categoryLabel(u.category)}`;
+      // A backfill can open many pages at once; one toast is enough then.
+      if (result.unlocked.length > 2) toast('새 기억 해금', `${pagesText(result.unlocked[0])} 외 ${result.unlocked.length - 1}칸`);
+      else for (const u of result.unlocked) toast('새 기억 해금', pagesText(u));
+      for (const t of result.threads) toast('새 떡밥', `${t.character} · ${t.title}`, 'thread');
+      for (const t of result.resolved) toast('떡밥 해소', `${t.character} · ${t.title}`, 'resolved');
+      const last = [...result.unlocked, ...result.resolved].pop();
+      if (last) state.selected = last.character;
+      const found = `기억 ${result.added.length}개, 관계 ${result.relations.length}개, 떡밥 ${result.threads.length}개`;
+      state.status = doneLabel ? `${doneLabel}: 답변 ${result.processed}개에서 ${found}를 찾았습니다.` : `마지막 답변에서 ${found}를 찾았습니다.`;
       if (result.error) state.status += ` ${result.error}`;
       setTimeout(() => {
         state.fresh.clear();
@@ -156,11 +167,10 @@
     extract(turns, '지난 대화');
   }
 
-  async function ask(category) {
-    const name = state.selected;
-    const text = ZMC.CATEGORIES.find((c) => c.id === category).ask(name);
+  // Puts a question into the chat box. The player edits and sends it; nothing is sent here.
+  async function fill(text) {
     const result = await send({ type: 'ask', text });
-    state.status = result.filled ? `입력창에 질문을 넣었습니다. 다듬어서 보내 보세요.` : `입력창을 찾지 못했습니다. 이렇게 물어보세요: ${text}`;
+    state.status = result.filled ? '입력창에 질문을 넣었습니다. 다듬어서 보내 보세요.' : `입력창을 찾지 못했습니다. 이렇게 물어보세요: ${text}`;
     render();
   }
 
@@ -178,6 +188,12 @@
     view = shadow.querySelector('.view');
     toastBox = shadow.querySelector('.toasts');
     shadow.addEventListener('click', onClick);
+    shadow.addEventListener('keydown', (event) => {
+      if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('[role="button"][data-action]')) {
+        event.preventDefault();
+        onClick(event);
+      }
+    });
     document.documentElement.appendChild(host);
     render();
   }
@@ -185,13 +201,17 @@
   function onClick(event) {
     const button = event.target.closest('[data-action]');
     if (!button) return;
-    const { action, name, category, key } = button.dataset;
+    const { action, name, key, tab, node, text } = button.dataset;
     if (action === 'collapse') state.collapsed = true;
     else if (action === 'expand') state.collapsed = false;
-    else if (action === 'select') state.selected = name;
+    else if (action === 'select') {
+      state.selected = name;
+      state.node = null;
+    } else if (action === 'tab') state.tab = tab;
+    else if (action === 'node') state.node = state.node === node ? null : node;
     else if (action === 'options') send({ type: 'openOptions' });
     else if (action === 'backfill') return backfill();
-    else if (action === 'ask') return ask(category);
+    else if (action === 'fill') return fill(text);
     else if (action === 'quote') state.openQuotes.has(key) ? state.openQuotes.delete(key) : state.openQuotes.add(key);
     render();
   }
@@ -202,6 +222,15 @@
 
   function seen(messageId) {
     return Boolean(state.entry && state.entry.seen.includes(messageId));
+  }
+
+  function categoryLabel(id) {
+    return ZMC.CATEGORIES.find((c) => c.id === id).label;
+  }
+
+  // The stored graph, or an empty one before the first extraction.
+  function graphEntry() {
+    return state.entry ? ZMC.upgradeEntry(state.entry) : ZMC.emptyEntry(state.plot.id, state.plot.name);
   }
 
   // Characters of the current plot, minus the player's persona, with their stored pages.
@@ -215,6 +244,19 @@
       return { name, imageUrl: meta.imageUrl || data.imageUrl || '', fragments: data.fragments || [] };
     });
   }
+
+  function pages(c) {
+    return ZMC.unlockedCategories(c, graphEntry().relations);
+  }
+
+  // Stored suggestions come from the last extraction; before that, templates fill in.
+  function suggestions() {
+    const entry = graphEntry();
+    if (entry.suggestions.length) return entry.suggestions;
+    return ZMC.pickSuggestions(entry, characters().map((c) => c.name), state.userName, []);
+  }
+
+  const fillButton = (text, label = '물어보기') => `<button class="ask" data-action="fill" data-text="${esc(text)}">${esc(label)}</button>`;
 
   function render() {
     if (!view) return;
@@ -231,7 +273,7 @@
   function totalLabel() {
     if (!state.plot) return '';
     const list = characters();
-    const unlocked = list.reduce((sum, c) => sum + ZMC.unlockedCategories(c).length, 0);
+    const unlocked = list.reduce((sum, c) => sum + pages(c).length, 0);
     return `${unlocked}/${list.length * ZMC.CATEGORIES.length}`;
   }
 
@@ -245,29 +287,56 @@
     if (!list.some((c) => c.name === state.selected)) state.selected = list.length ? list[0].name : null;
     const current = list.find((c) => c.name === state.selected);
     const pending = ZMC.historyTurns([...state.history.values()]).filter((t) => !seen(t.reply.id)).length;
-    const mode = state.settings.mode === 'llm' && state.settings.apiKey ? `LLM 추출 (${PROVIDER_LABELS[state.settings.provider] || state.settings.provider})` : '규칙 기반 추출';
+    const llm = state.settings.mode === 'llm' && state.settings.apiKey;
+    const mode = llm ? `LLM 분석 (${PROVIDER_LABELS[state.settings.provider] || state.settings.provider})` : '규칙 기반 분석';
     return `<header><div class="title"><strong>기억 도감</strong><span>${esc(state.plot.name)}</span></div>${tools}</header>
       <div class="body">
-        <nav class="tabs" role="tablist">${list.map(tabHtml).join('')}</nav>
-        ${current ? roadmapHtml(current) + cardsHtml(current) : '<p class="empty">아직 등장한 캐릭터가 없습니다.</p>'}
+        ${suggestionsHtml()}
+        <nav class="tabs" aria-label="캐릭터">${list.map(characterTabHtml).join('')}</nav>
+        ${current ? characterHtml(current) : '<p class="empty">아직 등장한 캐릭터가 없습니다.</p>'}
       </div>
       <footer>
         <button class="backfill" data-action="backfill" ${pending && !state.busy ? '' : 'disabled'}>
-          ${state.busy ? '기억을 찾는 중' : pending ? `지난 대화에서 찾기 (${pending})` : '지난 대화를 모두 확인했습니다'}
+          ${state.busy ? '대화를 분석하는 중' : pending ? `지난 대화에서 찾기 (${pending})` : '지난 대화를 모두 확인했습니다'}
         </button>
         <p class="status">${esc(mode)}${state.status ? ` · ${esc(state.status)}` : ''}</p>
       </footer>`;
   }
 
-  function tabHtml(c) {
+  function suggestionsHtml() {
+    const list = suggestions();
+    if (!list.length) return '';
+    const items = list
+      .map(
+        (s) => `<li><button class="suggestion ${esc(s.kind)}" data-action="fill" data-text="${esc(s.text)}">
+          <span class="kind">${esc(s.kindLabel)}</span><span class="q">${esc(s.text)}</span><span class="why">${esc(s.reason)}</span></button></li>`,
+      )
+      .join('');
+    return `<section class="suggest" aria-label="추천 질문"><h2>다음에 물어볼 만한 것</h2><ol>${items}</ol>
+      <p class="note">누르면 입력창에 채워집니다. 보내기 전에 다듬어 보세요.</p></section>`;
+  }
+
+  function characterTabHtml(c) {
     const avatar = c.imageUrl ? `<img src="${esc(c.imageUrl)}" alt="">` : '<span class="avatar"></span>';
-    const count = ZMC.unlockedCategories(c).length;
-    return `<button class="tab" role="tab" aria-selected="${c.name === state.selected}" data-action="select" data-name="${esc(c.name)}">
-      ${avatar}<span>${esc(c.name)}</span><span class="count">${count}/${ZMC.CATEGORIES.length}</span></button>`;
+    return `<button class="tab" aria-pressed="${c.name === state.selected}" data-action="select" data-name="${esc(c.name)}">
+      ${avatar}<span>${esc(c.name)}</span><span class="count">${pages(c).length}/${ZMC.CATEGORIES.length}</span></button>`;
+  }
+
+  function characterHtml(c) {
+    const open = graphEntry().threads.filter((t) => t.character === c.name && t.status === 'open').length;
+    const tabs = [
+      ['graph', '그래프'],
+      ['codex', '도감'],
+      ['threads', open ? `떡밥 ${open}` : '떡밥'],
+    ]
+      .map(([id, label]) => `<button role="tab" aria-selected="${state.tab === id}" data-action="tab" data-tab="${id}">${esc(label)}</button>`)
+      .join('');
+    const body = state.tab === 'codex' ? cardsHtml(c) : state.tab === 'threads' ? threadsHtml(c) : graphHtml(c);
+    return `${roadmapHtml(c)}<div class="views" role="tablist">${tabs}</div><div role="tabpanel">${body}</div>`;
   }
 
   function roadmapHtml(c) {
-    const count = ZMC.unlockedCategories(c).length;
+    const count = pages(c).length;
     const stage = ZMC.stageOf(count);
     const next = ZMC.nextStage(count);
     const steps = ZMC.STAGES.map((s) => {
@@ -277,41 +346,168 @@
     const percent = Math.round((count / ZMC.CATEGORIES.length) * 100);
     const nextText = next ? `'${next.name}'까지 ${next.min - count}칸 남았습니다.` : '모든 칸을 채웠습니다.';
     return `<section class="roadmap" aria-label="관계 로드맵">
-      <ol>${steps}</ol>
+      <ol aria-hidden="true">${steps}</ol>
       <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${ZMC.CATEGORIES.length}" aria-valuenow="${count}"><div style="width:${percent}%"></div></div>
       <p class="next">${esc(c.name)} · ${esc(stage.name)} · ${esc(nextText)}</p>
     </section>`;
   }
 
+  // ---------- graph tab ----------
+
+  const RADIUS = { center: 26, category: 17, person: 18, player: 18, thread: 15 };
+
+  function shortLabel(text, max) {
+    return text.length > max ? text.slice(0, max - 1) + '…' : text;
+  }
+
+  function graphHtml(c) {
+    const graph = ZMC.buildGraph(graphEntry(), c.name, state.userName);
+    const byId = new Map(graph.nodes.map((n) => [n.id, n]));
+    const edges = graph.edges
+      .map((e) => {
+        const a = byId.get(e.from);
+        const b = byId.get(e.to);
+        const line = `<line class="edge ${e.kind}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`;
+        if (!e.label) return line;
+        // Labels on edges from the centre sit past the inner ring so they do not cover page nodes.
+        const t = a.kind === 'center' ? 0.62 : 0.5;
+        const x = Math.round(a.x + (b.x - a.x) * t);
+        const y = Math.round(a.y + (b.y - a.y) * t);
+        return `${line}<text class="edge-label" x="${x}" y="${y + 3}">${esc(shortLabel(e.label, 8))}</text>`;
+      })
+      .join('');
+    const nodes = graph.nodes.map((n) => nodeSvg(n, c, graph.view)).join('');
+    const { width, height } = graph.view;
+    return `<figure class="graph">
+      <svg viewBox="0 0 ${width} ${height}" role="group" aria-label="${esc(c.name)} 지식 그래프">${edges}${nodes}</svg>
+      <figcaption class="legend"><span class="k open">열린 칸</span><span class="k locked">잠긴 칸</span><span class="k thread">떡밥</span><span class="k resolved">해소</span></figcaption>
+    </figure>
+    <div class="detail">${nodeDetailHtml(c)}</div>`;
+  }
+
+  // Page labels sit under their node; outer labels point away from the centre so they
+  // stay clear of the edges and their labels.
+  function labelSvg(n, r, view) {
+    const max = n.kind === 'thread' ? 7 : 8;
+    const text = esc(shortLabel(n.label, max));
+    if (n.kind === 'category') return `<text class="label" x="${n.x}" y="${n.y + r + 11}">${text}</text>`;
+    const dx = n.x - view.cx;
+    const dy = n.y - view.cy;
+    const len = Math.hypot(dx, dy) || 1;
+    const [ux, uy] = [dx / len, dy / len];
+    const x = Math.round(n.x + ux * (r + 4));
+    const y = Math.round(n.y + uy * (r + 4) + (uy > 0.5 ? 9 : uy < -0.5 ? -2 : 3));
+    const anchor = ux > 0.5 ? 'start' : ux < -0.5 ? 'end' : 'middle';
+    return `<text class="label" x="${x}" y="${y}" text-anchor="${anchor}">${text}</text>`;
+  }
+
+  function nodeSvg(n, c, view) {
+    const r = RADIUS[n.kind];
+    const state_ = n.kind === 'category' ? (n.open ? 'open' : 'locked') : n.kind === 'thread' ? n.status : '';
+    const selected = state.node === n.id ? ' selected' : '';
+    const fresh = n.kind === 'category' && state.fresh.has(`${c.name}:${n.id.slice(4)}`) ? ' fresh' : '';
+    const inner = n.kind === 'center' ? shortLabel(n.label, 4) : n.kind === 'category' ? (n.count ? String(n.count) : '') : n.kind === 'thread' ? '?' : '';
+    const below = n.kind === 'center' ? '' : labelSvg(n, r, view);
+    return `<g class="node ${n.kind} ${state_}${selected}${fresh}" data-action="node" data-node="${esc(n.id)}" role="button" tabindex="0" aria-label="${esc(n.label)}">
+      <circle cx="${n.x}" cy="${n.y}" r="${r}"/>
+      <text class="inner" x="${n.x}" y="${n.y + 4}">${esc(inner)}</text>${below}</g>`;
+  }
+
+  function quoteHtml(text, speaker) {
+    const by = speaker ? `<cite>${esc(speaker)}의 말</cite>` : '';
+    return `<blockquote>${esc(text)}${by}</blockquote>`;
+  }
+
+  function relationsOf(entry, a, b) {
+    return entry.relations.filter((r) => (r.from === a && (!b || r.to === b)) || (r.to === a && (!b || r.from === b)));
+  }
+
+  function relationLine(r) {
+    return `<li><p class="fact">${esc(r.from)} → ${esc(r.to)}: ${esc(r.label)}</p>${quoteHtml(r.evidence)}</li>`;
+  }
+
+  // What a clicked node knows, with the original lines it came from.
+  function nodeDetailHtml(c) {
+    const entry = graphEntry();
+    const id = state.node || '';
+    if (id.startsWith('cat:')) {
+      const category = ZMC.CATEGORIES.find((x) => x.id === id.slice(4));
+      const facts = c.fragments.filter((f) => f.category === category.id);
+      const relations = category.id === 'bond' ? relationsOf(entry, c.name) : [];
+      if (!facts.length && !relations.length) {
+        return `<h3>${esc(category.label)} · 잠김</h3><p class="hint">${esc(category.hint)}</p>${fillButton(category.ask(c.name))}`;
+      }
+      const items = facts.map((f) => `<li><p class="fact">${esc(f.fact)}</p>${quoteHtml(f.evidence, f.speaker)}</li>`).join('') + relations.map(relationLine).join('');
+      return `<h3>${esc(category.label)}</h3><ul class="frags">${items}</ul>`;
+    }
+    if (id.startsWith('person:')) {
+      const other = id.slice(7);
+      const relations = relationsOf(entry, c.name, other);
+      if (!relations.length) {
+        const question = `${c.name}, ${other === state.userName ? '나는' : ZMC.josa(other, '는', '은')} 너한테 어떤 존재야?`;
+        return `<h3>${esc(c.name)} – ${esc(other)}</h3><p class="hint">아직 드러난 관계가 없습니다.</p>${fillButton(question)}`;
+      }
+      return `<h3>${esc(c.name)} – ${esc(other)}</h3><ul class="frags">${relations.map(relationLine).join('')}</ul>`;
+    }
+    if (id.startsWith('thread:')) {
+      const thread = entry.threads.find((t) => t.id === id.slice(7));
+      return thread ? threadHtml(thread) : '';
+    }
+    return '<p class="hint">노드를 누르면 근거가 된 원문을 볼 수 있습니다.</p>';
+  }
+
+  // ---------- codex tab ----------
+
   function cardsHtml(c) {
+    const relations = relationsOf(graphEntry(), c.name);
     return `<ul class="cards">${ZMC.CATEGORIES.map((cat) => {
       const fragments = c.fragments.filter((f) => f.category === cat.id);
-      if (!fragments.length) {
+      const links = cat.id === 'bond' ? relations : [];
+      if (!fragments.length && !links.length) {
         return `<li class="card locked"><div class="card-head">${LOCK_ICON}<span>${esc(cat.label)}</span></div>
-          <p class="hint">${esc(cat.hint)}</p>
-          <button class="ask" data-action="ask" data-category="${cat.id}">물어보기</button></li>`;
+          <p class="hint">${esc(cat.hint)}</p>${fillButton(cat.ask(c.name))}</li>`;
       }
       const fresh = state.fresh.has(`${c.name}:${cat.id}`) ? ' fresh' : '';
       const items = fragments
         .map((f) => {
           const key = `${c.name}:${f.messageId}:${f.evidence}`;
-          if (f.fact === f.evidence) return `<li><blockquote>${esc(f.evidence)}</blockquote></li>`;
+          if (f.fact === f.evidence) return `<li>${quoteHtml(f.evidence, f.speaker)}</li>`;
           const open = state.openQuotes.has(key);
           return `<li><p class="fact">${esc(f.fact)}</p>
             <button class="quote-toggle" data-action="quote" data-key="${esc(key)}" aria-expanded="${open}">${open ? '원문 닫기' : '원문 보기'}</button>
-            ${open ? `<blockquote>${esc(f.evidence)}</blockquote>` : ''}</li>`;
+            ${open ? quoteHtml(f.evidence, f.speaker) : ''}</li>`;
         })
         .join('');
-      return `<li class="card open${fresh}"><div class="card-head"><span>${esc(cat.label)}</span></div><ul class="frags">${items}</ul></li>`;
+      return `<li class="card open${fresh}"><div class="card-head"><span>${esc(cat.label)}</span></div><ul class="frags">${items}${links.map(relationLine).join('')}</ul></li>`;
     }).join('')}</ul>`;
   }
 
-  function toast(unlock) {
+  // ---------- threads tab ----------
+
+  // A thread reads as foreshadow (the line that raised it), trigger (what may unlock it,
+  // a guess) and payoff (the fact that resolved it).
+  function threadHtml(t) {
+    const status = t.status === 'open' ? '<span class="badge open">열림</span>' : '<span class="badge resolved">해소</span>';
+    const trigger = t.trigger ? `<p class="trigger">풀릴 조건(추정): ${esc(t.trigger)}</p>` : '';
+    const payoff = t.payoff
+      ? `<p class="fact">풀린 내용: ${esc(t.payoff.fact)}</p>${quoteHtml(t.payoff.evidence, t.payoff.speaker)}`
+      : fillButton(ZMC.threadQuestion(t), '이어서 묻기');
+    return `<h3>${status}${esc(t.title)}</h3>${quoteHtml(t.foreshadow)}${trigger}${payoff}`;
+  }
+
+  function threadsHtml(c) {
+    const threads = graphEntry()
+      .threads.filter((t) => t.character === c.name)
+      .sort((a, b) => (a.status === b.status ? b.at - a.at : a.status === 'open' ? -1 : 1));
+    if (!threads.length) return `<p class="empty">${esc(ZMC.josa(c.name, '는', '은'))} 아직 숨긴 이야기를 꺼내지 않았습니다. "나중에 말해줄게", "비밀이야" 같은 말이 나오면 여기에 남습니다.</p>`;
+    return `<ul class="threads">${threads.map((t) => `<li class="thread-item ${t.status}">${threadHtml(t)}</li>`).join('')}</ul>`;
+  }
+
+  function toast(title, text, kind) {
     if (!toastBox) return;
-    const label = ZMC.CATEGORIES.find((c) => c.id === unlock.category).label;
     const el = document.createElement('div');
-    el.className = 'toast';
-    el.innerHTML = `<strong>새 기억 해금</strong>${esc(unlock.character)} · ${esc(label)}`;
+    el.className = `toast${kind ? ` ${kind}` : ''}`;
+    el.innerHTML = `<strong>${esc(title)}</strong>${esc(text)}`;
     toastBox.appendChild(el);
     setTimeout(() => el.remove(), 4000);
   }

@@ -53,29 +53,50 @@
     return STAGES.find((s) => s.min > unlockedCount) || null;
   }
 
-  function unlockedCategories(character) {
+  // Pages a character has opened. A relation edge to anyone also opens "관계".
+  function unlockedCategories(character, relations) {
     const set = new Set((character.fragments || []).map((f) => f.category));
+    if ((relations || []).some((r) => r.from === character.name || r.to === character.name)) set.add('bond');
     return CATEGORY_IDS.filter((id) => set.has(id));
   }
 
+  // The reply line that contains the quote, said by one of `speakers` or by the narrator.
+  // Facts, relations and threads all go through this, so nothing is stored unless the
+  // reply really says it.
+  function findEvidence(reply, speakers, evidence) {
+    const quote = normalize(evidence);
+    if (quote.length < MIN_EVIDENCE_LENGTH) return null;
+    return (
+      reply.contents.find((c) => (speakers.includes(c.speaker) || NARRATOR_POSITIONS.has(c.position)) && normalize(c.text).includes(quote)) || null
+    );
+  }
+
   // A fragment is kept only if the reply really says it: the quoted evidence must
-  // appear in what that character (or the narrator) said in this reply. This stops
-  // the model from filling the codex with plausible but invented memories.
+  // appear in what the speaker (or the narrator) said in this reply. This stops the
+  // model from filling the codex with plausible but invented memories.
+  // `character` is who the fact is about, `speaker` who said it (defaults to the same).
+  // When someone talks about another character ("쿠레아는 피 냄새도 좋아해"), that
+  // line must name the character, so a fact cannot drift to whoever happened to speak.
   function verifyFragment(fragment, reply, characterNames) {
     if (!fragment || typeof fragment !== 'object') return { ok: false, reason: 'not an object' };
     const character = String(fragment.character || '').trim();
+    let speaker = String(fragment.speaker || character).trim();
     const category = String(fragment.category || '').trim();
     const fact = String(fragment.fact || '').trim();
     const evidence = normalize(fragment.evidence);
     if (!characterNames.includes(character)) return { ok: false, reason: `unknown character: ${character}` };
+    if (!characterNames.includes(speaker)) return { ok: false, reason: `unknown speaker: ${speaker}` };
     if (!CATEGORY_IDS.includes(category)) return { ok: false, reason: `unknown category: ${category}` };
     if (!fact || fact.length > MAX_FACT_LENGTH) return { ok: false, reason: 'fact empty or too long' };
     if (evidence.length < MIN_EVIDENCE_LENGTH) return { ok: false, reason: 'evidence too short' };
-    const source = reply.contents.find(
-      (c) => (c.speaker === character || NARRATOR_POSITIONS.has(c.position)) && normalize(c.text).includes(evidence),
-    );
+    let source = findEvidence(reply, [speaker], evidence);
+    // A model sometimes names the wrong speaker for a line the character said herself.
+    if (!source && speaker !== character && (source = findEvidence(reply, [character], evidence))) speaker = character;
     if (!source) return { ok: false, reason: 'evidence not found in the reply' };
-    return { ok: true, fragment: { character, category, fact, evidence } };
+    if (speaker !== character && !source.text.includes(character)) return { ok: false, reason: `the line does not mention ${character}` };
+    const verified = { character, category, fact, evidence };
+    if (speaker !== character) verified.speaker = speaker;
+    return { ok: true, fragment: verified };
   }
 
   function isDuplicate(fragment, existing) {
@@ -104,8 +125,21 @@
     return { entry, added, unlocked };
   }
 
+  // The stored knowledge graph of one plot. Facts live under characters (one node per
+  // fact, grouped into the six pages), relations are labelled character/player edges,
+  // threads are hints a character dropped but has not explained yet.
   function emptyEntry(plotId, plotName) {
-    return { plotId, plotName: plotName || '', characters: {}, seen: [] };
+    return { plotId, plotName: plotName || '', characters: {}, relations: [], threads: [], suggestions: [], seen: [] };
+  }
+
+  // Codices saved by version 0.1 have no graph fields yet.
+  function upgradeEntry(entry) {
+    return Object.assign(entry, {
+      relations: entry.relations || [],
+      threads: entry.threads || [],
+      suggestions: entry.suggestions || [],
+      seen: entry.seen || [],
+    });
   }
 
   function markSeen(entry, messageId) {
@@ -137,10 +171,12 @@
     stageOf,
     nextStage,
     unlockedCategories,
+    findEvidence,
     verifyFragment,
     isDuplicate,
     mergeFragments,
     emptyEntry,
+    upgradeEntry,
     markSeen,
     replyCharacters,
   };

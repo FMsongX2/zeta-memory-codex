@@ -112,3 +112,42 @@ test('josa picks the particle from the final consonant', () => {
   assert.equal(codex.josa('하은', '는', '은'), '하은은');
   assert.equal(codex.CATEGORIES.find((c) => c.id === 'dislikes').ask('쿠레아'), '쿠레아가 제일 싫어하는 건 뭐야?');
 });
+
+test('verifyFragment files a line about another character under that character', () => {
+  const r = {
+    contents: [{ speaker: '유즈', position: 'LEFT', text: '봤지? 쿠레아는 나만 좋아해. 피 냄새도 좋고, 불고기 먹을 때도 좋아하고...' }],
+  };
+  const about = { character: '쿠레아', speaker: '유즈', category: 'likes', fact: '쿠레아는 피 냄새를 좋아한다', evidence: '피 냄새도 좋고' };
+  const result = codex.verifyFragment(about, r, NAMES);
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.fragment, { ...about, evidence: '피 냄새도 좋고' });
+
+  // Without the speaker the quote is not in 쿠레아's own lines.
+  assert.equal(codex.verifyFragment({ ...about, speaker: undefined }, r, NAMES).ok, false);
+  // A line that never names the subject cannot be filed under her.
+  const unnamed = { contents: [{ speaker: '유즈', position: 'LEFT', text: '피 냄새도 좋고, 불고기도 좋아.' }] };
+  assert.deepEqual(codex.verifyFragment(about, unnamed, NAMES), { ok: false, reason: 'the line does not mention 쿠레아' });
+  // The speaker must be a character too.
+  assert.equal(codex.verifyFragment({ ...about, speaker: '하정' }, r, NAMES).ok, false);
+});
+
+test('a relation opens the 관계 page of both characters', () => {
+  const yuzu = { name: '유즈', fragments: [] };
+  assert.deepEqual(codex.unlockedCategories(yuzu, []), []);
+  assert.deepEqual(codex.unlockedCategories(yuzu, [{ from: '유즈', to: '하정', label: '여동생' }]), ['bond']);
+  assert.deepEqual(codex.unlockedCategories({ name: '쿠레아', fragments: [] }, [{ from: '유즈', to: '쿠레아', label: '보호자' }]), ['bond']);
+});
+
+test('upgradeEntry adds the graph fields to a codex saved by 0.1', () => {
+  const old = { plotId: 'P1', plotName: '', characters: {}, seen: ['M1'] };
+  const entry = codex.upgradeEntry(old);
+  assert.equal(entry, old);
+  assert.deepEqual([entry.relations, entry.threads, entry.suggestions, entry.seen], [[], [], [], ['M1']]);
+});
+
+test('verifyFragment fixes a wrong speaker when the character said the line herself', () => {
+  const r = { contents: [{ speaker: '쿠레아', position: 'LEFT', text: '*팔을 벌린다*\n\n유즈... 안아줘...' }] };
+  const result = codex.verifyFragment({ character: '쿠레아', speaker: '유즈', category: 'bond', fact: '쿠레아는 유즈를 따른다', evidence: '유즈... 안아줘...' }, r, NAMES);
+  assert.equal(result.ok, true);
+  assert.equal(result.fragment.speaker, undefined);
+});

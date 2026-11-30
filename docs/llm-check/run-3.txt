@@ -1,0 +1,84 @@
+provider: hive, model: deepseek-ai/deepseek-v4.1-flash-1017
+
+[MESSAGE-8203959320281-Npsm] 하정: 쿠레아는 어디서 데려온 거야? 너는 원래 흡혈귀 같은 거 무서워하지 않았어?
+  (3471 ms)
+  PASS fact     유즈 / past: 유즈는 공원에서 나무 밑에 웅크리고 있던 쿠레아를 주웠다.
+                evidence: 공원에서 주웠어. 친구가 오늘 이상한 거 봤다고 해서 가봤더니 나무 밑에 웅크리고 있더라고.
+  PASS fact     쿠레아 / dislikes: 쿠레아는 낯선 사람이 자신을 빤히 보는 것을 경계하고 불편해한다.
+                evidence: ...저 사람, 왜 그렇게 봐?
+  PASS fact     유즈 / bond: 유즈는 쿠레아를 오늘부터 함께 살게 할 생각이다.
+                evidence: 오빠도 인사해. 오늘부터 같이 살 거니까.
+  PASS relation 유즈 -> 쿠레아: 보호자
+                evidence: 쿠레아를 안심시키듯 허리를 감싸며
+  PASS thread   t1 유즈: 친구가 본 이상한 것
+                foreshadow: 친구가 오늘 이상한 거 봤다고 해서 가봤더니
+                trigger: 그 친구가 무엇을 봤는지 물으면
+  suggestions (model 3, kept 2):
+    - [방금 나온 이야기, llm] 그 친구가 공원에서 정확히 뭘 봤대?
+        떡밥 · 친구가 본 이상한 것 → 그 친구가 무엇을 봤는지 물으면
+    - [관련 인물, llm] 쿠레아, 유즈랑은 어떻게 친해진 거야?
+        쿠레아–유즈 · 보호자
+    - [잠긴 칸, template] 유즈는 요즘 뭘 제일 좋아해?
+        유즈 · 좋아하는 것 칸이 아직 잠김
+    x not used: 너희 둘 다 원래 어디서 살았어? {"type":"category","character":"유즈","thread":"","fact":"","category":"past","other":""}
+
+[MESSAGE-8203959296246-MdCS] 하정: 유즈야, 너 어릴 때 오빠랑 있었던 일 중에 제일 기억나는 거 있어?
+  (3544 ms)
+  PASS fact     유즈 / bond: 유즈는 어릴 때 하정이 자기 아이스크림을 몰래 먹고 아니라고 했다가 들킨 일을 가장 기억에 남는 일로 꼽는다.
+                evidence: 오빠가 초등학교 때 나 울린 거? 내 아이스크림 몰래 먹고 아니라고 했다가 들켰잖아.
+  PASS fact     유즈 / secret: 유즈는 하정이 쿠레아에게 잘 보이려고 화제를 돌리는 것 아닌지 의심하며 놀린다.
+                evidence: 왜, 갑자기 추억팔이? 오빠 혹시 쿠레아한테 잘 보이려고 화제 돌리는 거야?
+  PASS fact     쿠레아 / bond: 쿠레아는 유즈에게 팔을 벌리고 안아달라고 할 만큼 유즈를 편하게 여긴다.
+                evidence: 유즈... 안아줘...
+  suggestions (model 3, kept 2):
+    - [방금 나온 이야기, template] 유즈, 아까 "친구가 오늘 이상한 거 봤다고 해서 가봤더니"라고 했잖아. 그 얘기 조금만 더 들려줄 수 있어?
+        떡밥 · 친구가 본 이상한 것 → 그 친구가 무엇을 봤는지 물으면
+    - [관련 인물, llm] 쿠레아는 유즈한테 안기는 걸 좋아하는 것 같네. 둘이 어떻게 지내?
+        쿠레아–유즈 · 보호자
+    - [잠긴 칸, llm] 쿠레아는 평소에 뭘 좋아해?
+        쿠레아 · 좋아하는 것 칸이 아직 잠김
+    x not used: 그 아이스크림 사건, 그때 오빠가 뭐라고 변명했는지 기억나? {"type":"fact","character":"유즈","thread":"","fact":"유즈는 어릴 때 하정이 자기 아이스크림을 몰래 먹고 아니라고 했다가 들킨 일을 가장 기억에 남는 일로 꼽는다.","category":"","other":""}
+
+[MESSAGE-8203958429697-XDix] 하정: 쿠레아는 요즘 뭘 제일 좋아해?
+  (2363 ms)
+  PASS fact     쿠레아 (말한 사람: 유즈) / likes: 쿠레아는 피 냄새를 좋아한다.
+                evidence: 피 냄새도 좋고
+  PASS fact     쿠레아 (말한 사람: 유즈) / likes: 쿠레아는 불고기 먹는 것을 좋아한다.
+                evidence: 불고기 먹을 때도 좋아하고
+  PASS fact     쿠레아 (말한 사람: 유즈) / likes: 쿠레아는 쓰다듬어주면 고양이처럼 된다.
+                evidence: 쓰다듬어주면 진짜 고양이 같아져
+  suggestions (model 3, kept 2):
+    - [방금 나온 이야기, template] 유즈, 아까 "친구가 오늘 이상한 거 봤다고 해서 가봤더니"라고 했잖아. 그 얘기 조금만 더 들려줄 수 있어?
+        떡밥 · 친구가 본 이상한 것 → 그 친구가 무엇을 봤는지 물으면
+    - [관련 인물, llm] 유즈랑 쿠레아는 어떻게 지내는 거야?
+        쿠레아–유즈 · 보호자
+    - [잠긴 칸, llm] 쿠레아, 너는 앞으로 뭐 하고 싶어?
+        쿠레아 · 꿈 칸이 아직 잠김
+    x not used: 피 냄새가 왜 좋은 거야? {"type":"fact","character":"쿠레아","thread":"","fact":"쿠레아는 피 냄새를 좋아한다.","category":"","other":""}
+
+[MESSAGE-8203958283867-zDaq] 하정: 유즈는 나중에 꼭 해보고 싶은 거 있어?
+  (3071 ms)
+  PASS fact     유즈 / dream: 유즈는 남자친구를 사귀어 본 적이 없으며 앞으로 사귀고 싶어 한다.
+                evidence: 남자친구 사귀기? 아, 아직 못 사귀어봤거든.
+  PASS fact     유즈 / past: 유즈는 고백을 여러 번 받았지만 다 별로라서 거절했다.
+                evidence: 고백 받은 적은 많은데 다 별로라서 거절했어.
+  PASS fact     유즈 / bond: 유즈는 쿠레아에게만 특별히 피를 주고 싶어 한다.
+                evidence: 그것도 주고 싶긴 한데, 그건 쿠레아만 특별히 해주는 거야~
+  suggestions (model 3, kept 1):
+    - [방금 나온 이야기, template] 유즈, 아까 "친구가 오늘 이상한 거 봤다고 해서 가봤더니"라고 했잖아. 그 얘기 조금만 더 들려줄 수 있어?
+        떡밥 · 친구가 본 이상한 것 → 그 친구가 무엇을 봤는지 물으면
+    - [관련 인물, llm] 쿠레아한테 피를 준다는 건 무슨 뜻이야?
+        유즈–쿠레아 · 보호자
+    - [잠긴 칸, template] 쿠레아, 어릴 때 기억나는 일 있어?
+        쿠레아 · 과거 칸이 아직 잠김
+    x not used: 고백해 온 사람들 중에 제일 웃겼던 건 뭐였어? {"type":"fact","character":"유즈","thread":"","fact":"유즈는 고백을 여러 번 받았지만 다 별로라서 거절했다.","category":"","other":""}
+    x not used: 너는 앞으로 뭐가 되고 싶어? {"type":"category","character":"유즈","thread":"","fact":"","category":"dream","other":""}
+
+summary
+  fact     passed 12, rejected 0
+  relation passed 1, rejected 0
+  thread   passed 1, rejected 0
+  resolved passed 0, rejected 0
+  "피 냄새도 좋고" stored as: 쿠레아/likes (said by 유즈)
+  유즈: pages past, secret, bond, dream
+  쿠레아: pages likes, dislikes, bond

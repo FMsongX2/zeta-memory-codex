@@ -1,11 +1,12 @@
-// Service worker: runs extraction, verifies fragments and owns chrome.storage writes.
+// Service worker: runs extraction, verifies candidates and owns chrome.storage writes.
 // Storage keys:
-//   codex:{plotId}  -> { plotId, plotName, characters: { name: { name, imageUrl, fragments } }, seen }
+//   codex:{plotId}  -> { plotId, plotName, characters: { name: { name, imageUrl, fragments } },
+//                        relations, threads, suggestions, seen }
 //   room:{roomId}   -> plotId (lets the panel show the codex right after a reload)
-//   settings        -> { mode: 'rules' | 'llm', provider, apiKey, model }
-importScripts('shared/codex.js', 'shared/extract.js');
+//   settings        -> { mode: 'rules' | 'llm', provider, apiKey, model, baseUrl }
+importScripts('shared/codex.js', 'shared/extract.js', 'shared/graph.js');
 
-const DEFAULT_SETTINGS = { mode: 'rules', provider: 'gemini', apiKey: '', model: '' };
+const DEFAULT_SETTINGS = { mode: 'rules', provider: 'hive', apiKey: '', model: '', baseUrl: '' };
 
 // Storage updates are read-modify-write, so requests run one at a time.
 let queue = Promise.resolve();
@@ -23,7 +24,7 @@ async function getSettings() {
 async function loadEntry(plot) {
   const key = `codex:${plot.id}`;
   const stored = (await chrome.storage.local.get(key))[key];
-  const entry = stored || ZMC.emptyEntry(plot.id, plot.name);
+  const entry = ZMC.upgradeEntry(stored || ZMC.emptyEntry(plot.id, plot.name));
   entry.plotName = plot.name || entry.plotName;
   for (const c of plot.characters || []) {
     const character = entry.characters[c.name] || (entry.characters[c.name] = { name: c.name, fragments: [] });
@@ -38,13 +39,13 @@ async function saveEntry(entry, roomId) {
   await chrome.storage.local.set(items);
 }
 
-async function llmExtract(settings, turn, names, entry) {
-  const known = names.flatMap((n) => (entry.characters[n] ? entry.characters[n].fragments : []));
-  const prompt = ZMC.buildPrompt({ reply: turn.reply, characterNames: names, userText: turn.userText, known });
-  const request = ZMC.llmRequest(settings, prompt);
-  const res = await fetch(request.url, { method: 'POST', headers: request.headers, body: JSON.stringify(request.body) });
-  if (!res.ok) throw new Error(`${ZMC.PROVIDERS[settings.provider].label} ${res.status}: ${(await res.text()).slice(0, 200)}`);
-  return ZMC.parseFragments(ZMC.llmResponseText(settings.provider, await res.json()));
+// A custom base URL is reachable only after the player granted that origin on the options page.
+async function checkCustomPermission(settings) {
+  if (settings.provider !== 'custom') return;
+  const origin = new URL(ZMC.customUrl(settings.baseUrl)).origin;
+  if (!(await chrome.permissions.contains({ origins: [`${origin}/*`] }))) {
+    throw new Error(`${origin} 접근 권한이 없습니다. 설정에서 다시 저장해 주세요`);
+  }
 }
 
 // turns: [{ reply, userText }] in conversation order. Already processed replies are skipped.
@@ -52,36 +53,36 @@ async function extractTurns({ plot, roomId, userName, turns }) {
   const settings = await getSettings();
   const useLlm = settings.mode === 'llm' && Boolean(settings.apiKey);
   const entry = await loadEntry(plot);
-  const result = { mode: useLlm ? 'llm' : 'rules', processed: 0, added: [], unlocked: [], rejected: [], error: '' };
-  const knownNames = (plot.characters || []).map((c) => c.name);
+  const result = { mode: useLlm ? 'llm' : 'rules', processed: 0, added: [], unlocked: [], relations: [], threads: [], resolved: [], rejected: [], error: '' };
+  const knownNames = (plot.characters || []).map((c) => c.name).filter((n) => n !== userName);
+  let modelSuggestions = [];
+  let asked = [];
+  let names = knownNames;
 
   for (const turn of turns) {
     if (ZMC.markSeen(entry, turn.reply.id)) continue;
     result.processed += 1;
-    const names = ZMC.replyCharacters(turn.reply, knownNames, userName);
-    let candidates;
+    names = ZMC.replyCharacters(turn.reply, knownNames, userName);
+    let found;
     if (useLlm) {
       try {
-        candidates = await llmExtract(settings, turn, names, entry);
+        await checkCustomPermission(settings);
+        found = await ZMC.llmAnalysis(settings, { reply: turn.reply, characterNames: names, userName, userText: turn.userText, entry });
       } catch (err) {
         result.error = `${err.message} (이번 답변은 규칙 기반으로 처리)`;
-        candidates = ZMC.ruleExtract(turn.reply, names, entry);
+        found = ZMC.ruleAnalysis(turn.reply, names, entry);
       }
     } else {
-      candidates = ZMC.ruleExtract(turn.reply, names, entry);
-    }
-    const verified = [];
-    for (const candidate of candidates) {
-      const check = ZMC.verifyFragment(candidate, turn.reply, names);
-      if (check.ok) verified.push(check.fragment);
-      else result.rejected.push({ candidate, reason: check.reason });
+      found = ZMC.ruleAnalysis(turn.reply, names, entry);
     }
     const meta = { roomId: turn.reply.roomId || roomId, messageId: turn.reply.id, at: Date.now() };
-    const merged = ZMC.mergeFragments(entry, verified, meta);
-    result.added.push(...merged.added);
-    result.unlocked.push(...merged.unlocked);
+    const changes = ZMC.applyTurn(entry, turn.reply, found, { names, userName, meta });
+    for (const key of ['added', 'unlocked', 'relations', 'threads', 'resolved', 'rejected']) result[key].push(...changes[key]);
+    modelSuggestions = found.suggestions;
+    asked = [turn.userText];
   }
 
+  if (result.processed) entry.suggestions = ZMC.pickSuggestions(entry, names, userName, modelSuggestions, asked);
   await saveEntry(entry, roomId);
   return result;
 }
