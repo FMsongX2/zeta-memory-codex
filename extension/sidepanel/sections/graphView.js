@@ -20,12 +20,15 @@
     return `${line}<text class="edge-label" x="${x}" y="${y + 3}">${escapeHtml(shortenText(edge.label, 8))}</text>`;
   }
 
-  // Page labels sit under their node. Outer labels point away from the centre so they stay
-  // clear of the edges and the edge labels.
+  // Page labels sit under their node, or above it when the layout says an outer node is in the
+  // way. Outer labels point away from the centre so they stay clear of the edges and the edge
+  // labels. Only outer labels are shortened when crowded; page labels stay whole.
   function renderNodeLabel(node, radius, view, isCrowded) {
-    const maxLength = isCrowded ? 5 : node.kind === 'thread' ? 7 : 8;
-    const text = escapeHtml(shortenText(node.label, maxLength));
-    if (node.kind === 'category') return `<text class="label" x="${node.x}" y="${node.y + radius + 11}">${text}</text>`;
+    const maxLength = node.kind === 'category' ? 8 : isCrowded ? 5 : node.kind === 'thread' ? 7 : 8;
+    // "나 (하정)" cut to five characters would end in the middle of the name.
+    const label = isCrowded && node.kind === 'player' ? '나' : node.label;
+    const text = escapeHtml(shortenText(label, maxLength));
+    if (node.kind === 'category') return `<text class="label" x="${node.x}" y="${node.labelAbove ? node.y - radius - 5 : node.y + radius + 11}">${text}</text>`;
     const offsetX = node.x - view.centerX;
     const offsetY = node.y - view.centerY;
     const distance = Math.hypot(offsetX, offsetY) || 1;

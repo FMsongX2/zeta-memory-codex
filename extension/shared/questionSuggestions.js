@@ -65,9 +65,12 @@
   // stored, the page is still locked, the other person is in the graph. Returns null otherwise.
   function validateModelSuggestion(suggestion, graph, characterNames, userName) {
     if (!suggestion || typeof suggestion !== 'object' || !suggestion.target) return null;
-    const text = trimText(suggestion.text);
     const target = suggestion.target;
     const character = resolveCharacterName(target.character, characterNames, userName);
+    // With several characters in the room a question naming nobody could be for anyone, so it
+    // calls its target by name the way the player would ("유리, 무슨 회의 중이었어?").
+    const modelText = trimText(suggestion.text);
+    const text = characterNames.length > 1 && modelText && !modelText.includes(character) ? `${character}, ${modelText}` : modelText;
     if (text.length < 4 || text.length > MAX_QUESTION_LENGTH || !characterNames.includes(character)) return null;
 
     if (target.type === 'thread') {
@@ -178,9 +181,11 @@
   // Returns up to three cards, one per kind where possible, in card order.
   function chooseSuggestions(graph, characterNames, userName, modelSuggestions, playerLines, focusNames) {
     knowledgeGraph.fillMissingGraphFields(graph);
+    // The repeat check reads the model's own words, before the name is put in front.
     const fromModel = (modelSuggestions || [])
+      .filter((suggestion) => !(suggestion && isRepeatOfPlayerLine(trimText(suggestion.text), playerLines)))
       .map((suggestion) => validateModelSuggestion(suggestion, graph, characterNames, userName))
-      .filter((suggestion) => suggestion && !isRepeatOfPlayerLine(suggestion.text, playerLines))
+      .filter(Boolean)
       .map((suggestion) => ({ ...suggestion, source: 'llm' }));
     const fromTemplates = buildTemplateSuggestions(graph, characterNames, userName, focusNames).map((suggestion) => ({ ...suggestion, source: 'template' }));
     const ranked = [...fromModel, ...fromTemplates]

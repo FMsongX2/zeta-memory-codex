@@ -137,7 +137,7 @@ test('with nine characters the cards are about the speakers of the last reply', 
   for (const name of people) assert.ok(['하루카', '미나', '하정'].includes(name), `${name} is in the scene`);
 });
 
-test('the graph of a nine-character plot keeps every node apart and the bottom page label clear', () => {
+test('the graph of a nine-character plot keeps every node and page label apart', () => {
   const graph = knowledgeGraph.createEmptyGraph(NINE_PLOT.id);
   for (const name of NINE_NAMES) graph.characters[name] = { name, fragments: [] };
   graph.relations.push({ from: '유리', to: '하정', label: '여동생', evidence: '우리 오빠' });
@@ -147,19 +147,22 @@ test('the graph of a nine-character plot keeps every node apart and the bottom p
   assert.equal(outer.length, 10, 'eight other girls, the player and the thread');
   assert.equal(layout.hiddenCount, 0);
   assert.equal(layout.isCrowded, true);
-  const NODE_DIAMETER = 36;
+  const NODE_RADIUS = 18;
   for (const [index, node] of layout.nodes.entries()) {
-    assert.ok(node.x - 18 >= 0 && node.x + 18 <= layout.view.width && node.y - 18 >= 0 && node.y + 18 <= layout.view.height, `${node.id} inside the view`);
+    assert.ok(node.x - NODE_RADIUS >= 0 && node.x + NODE_RADIUS <= layout.view.width && node.y - NODE_RADIUS >= 0 && node.y + NODE_RADIUS <= layout.view.height, `${node.id} inside the view`);
     for (const other of layout.nodes.slice(index + 1)) {
-      assert.ok(Math.hypot(node.x - other.x, node.y - other.y) >= NODE_DIAMETER, `${node.id} and ${other.id} do not overlap`);
+      assert.ok(Math.hypot(node.x - other.x, node.y - other.y) >= 2 * NODE_RADIUS, `${node.id} and ${other.id} do not overlap`);
     }
   }
-  // The bottom page's label hangs about 30px below its node, under the ring's centre line.
-  const bottomPage = layout.nodes.find((node) => node.kind === 'category' && node.y > layout.view.centerY + 60);
-  const labelBox = { left: bottomPage.x - 20, right: bottomPage.x + 20, top: bottomPage.y + 17, bottom: bottomPage.y + 30 };
-  for (const node of outer) {
-    const isClear = node.x + 18 < labelBox.left || node.x - 18 > labelBox.right || node.y - 18 > labelBox.bottom || node.y + 18 < labelBox.top;
-    assert.ok(isClear, `${node.id} leaves the label of the bottom page visible`);
+  // A page label (up to six characters, about 60px wide) sits 17-30px under its node, or as
+  // far above it when the layout moved it there. No outer node may cover it.
+  for (const page of layout.nodes.filter((node) => node.kind === 'category')) {
+    const top = page.labelAbove ? page.y - 32 : page.y + 17;
+    const box = { left: page.x - 30, right: page.x + 30, top, bottom: top + 14 };
+    for (const node of outer) {
+      const isClear = node.x + NODE_RADIUS < box.left || node.x - NODE_RADIUS > box.right || node.y - NODE_RADIUS > box.bottom || node.y + NODE_RADIUS < box.top;
+      assert.ok(isClear, `${node.id} leaves the label of ${page.id} visible`);
+    }
   }
 });
 
@@ -168,8 +171,8 @@ test('more outer nodes than fit are counted instead of drawn', () => {
   const names = Array.from({ length: 14 }, (_, index) => `인물${index}`);
   for (const name of names) graph.characters[name] = { name, fragments: [] };
   const layout = graphLayout.layoutRadialGraph(graph, names[0], '하정');
-  assert.equal(layout.nodes.filter((node) => node.kind === 'person' || node.kind === 'player').length, 12);
-  assert.equal(layout.hiddenCount, 2);
+  assert.equal(layout.nodes.filter((node) => node.kind === 'person' || node.kind === 'player').length, 11);
+  assert.equal(layout.hiddenCount, 3, '13 other people and the player, 11 places');
 });
 
 test('listPlotCharacters lists the plot, characters met later, and never the persona', () => {
@@ -235,4 +238,18 @@ test('a one-character plot is analysed without any other character', async () =>
   assert.deepEqual(Object.keys(graph.characters), ['서윤']);
   assert.equal(graph.suggestions.length, 3);
   for (const card of graph.suggestions) assert.equal(card.target.character, '서윤');
+});
+
+test('with several characters a model question that names nobody is addressed to its target', () => {
+  const graph = knowledgeGraph.createEmptyGraph(NINE_PLOT.id);
+  for (const name of NINE_NAMES) graph.characters[name] = { name, fragments: [] };
+  graph.threads.push({ id: 't1', character: '유리', title: '중요한 회의', foreshadow: '지금 중요한 회의 중이야', status: 'open', at: 1 });
+  const model = [{ text: '무슨 중요한 회의 중이었어?', target: { type: 'thread', character: '유리', thread: 't1' } }];
+  const [first] = questionSuggestions.chooseSuggestions(graph, NINE_NAMES, '하정', model, ['오빠 자랑은 또 뭐 있어?'], ['유리']);
+  assert.equal(first.text, '유리, 무슨 중요한 회의 중이었어?');
+  const named = [{ text: '오빠 자랑은 그만하고, 유리 너는 뭐 좋아해?', target: { type: 'category', character: '유리', category: 'likes' } }];
+  const cards = questionSuggestions.chooseSuggestions(graph, NINE_NAMES, '하정', named, [], ['유리']);
+  assert.ok(cards.some((card) => card.text === '오빠 자랑은 그만하고, 유리 너는 뭐 좋아해?'), 'a question that already names her stays as it is');
+  const solo = questionSuggestions.chooseSuggestions(graph, ['유리'], '하정', model, [], []);
+  assert.equal(solo[0].text, '무슨 중요한 회의 중이었어?', 'with one character there is nobody else to mean');
 });

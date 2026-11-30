@@ -58,3 +58,16 @@ test('responses for the room the player just left are ignored', () => {
   session.handleApiRecord({ method: 'POST', url: `${API}/rooms/B/messages/stream`, requestBody: '{"text":"안녕"}', body: completedStream(botReply('M3', 'B', '유리')) });
   assert.equal(finished.length, 1);
 });
+
+test('the new room’s first responses, before the URL check notices the move, are kept', () => {
+  const { session, page } = createSessionAt('A');
+  session.handleApiRecord({ method: 'GET', url: `${API}/plots/PLOT-A/rooms/A/user-personas/selected`, body: JSON.stringify({ name: '하정' }) });
+  page.pathname = '/ko/rooms/B';
+  // Zeta asks for the persona of room B as soon as the route changes.
+  session.handleApiRecord({ method: 'GET', url: `${API}/plots/PLOT-B/rooms/B/user-personas/selected`, body: JSON.stringify({ name: '민준' }) });
+  session.handleApiRecord({ method: 'GET', url: `${API}/rooms/B/messages`, body: JSON.stringify({ messages: [botReply('M9', 'B', '유리')] }) });
+  // main.js's URL check comes a moment later.
+  session.resetForRoom('B');
+  assert.equal(session.state.userName, '민준');
+  assert.equal(session.listUnanalyzedTurns().length, 1);
+});

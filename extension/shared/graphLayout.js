@@ -9,14 +9,12 @@
   const knowledgeGraph = (root.ZetaCodex && root.ZetaCodex.knowledgeGraph) || require('./knowledgeGraph.js');
 
   const VIEW = { width: 360, height: 300, centerX: 180, centerY: 150, innerRadius: 70, outerRadius: 112 };
-  // Up to six outer nodes sit between the page nodes so their edges do not cross page nodes.
-  const BETWEEN_PAGE_ANGLES = [-60, 0, 60, 120, 180, 240];
-  // More outer nodes are spread evenly over the ring except around the bottom page, whose
-  // label hangs below it toward the outer ring where a node would cover it.
-  const BOTTOM_GAP_DEGREES = 50;
-  // More than this leaves too little room between outer nodes for their labels; the rest is
-  // counted in hiddenCount and mentioned under the graph.
-  const MAX_OUTER_NODES = 12;
+  // Outer nodes take these angles in order: first between the page nodes, so their edges do not
+  // cross page nodes, then in line with the pages. Never under the bottom page (90°): its label
+  // hangs below it, right where that node would be.
+  const OUTER_SLOT_ANGLES = [-60, 0, 60, 120, 180, 240, -90, 30, 150, -30, 210];
+  // More people and threads than slots are counted in hiddenCount and mentioned under the graph.
+  const MAX_OUTER_NODES = OUTER_SLOT_ANGLES.length;
   // With many outer nodes their labels get shorter so neighbours do not overlap.
   const CROWDED_OUTER_NODES = 8;
 
@@ -25,12 +23,11 @@
     return { x: Math.round(VIEW.centerX + radius * Math.cos(radians)), y: Math.round(VIEW.centerY + radius * Math.sin(radians)) };
   }
 
-  // Six or fewer nodes take the slots between the pages; more are spread evenly, clockwise
-  // from just left of the bottom gap to just right of it.
-  function outerAngles(count) {
-    if (count <= BETWEEN_PAGE_ANGLES.length) return BETWEEN_PAGE_ANGLES.slice(0, count);
-    const step = (360 - BOTTOM_GAP_DEGREES) / (count - 1);
-    return Array.from({ length: count }, (_, index) => 90 + BOTTOM_GAP_DEGREES / 2 + index * step);
+  // A page label normally sits under its node. On the lower half that is toward the outer ring,
+  // so when an outer node is in line with the page the label goes above it instead.
+  function placesLabelAbove(pageAngle, usedOuterAngles) {
+    const isLowerHalf = Math.sin((pageAngle * Math.PI) / 180) > 0.1;
+    return isLowerHalf && usedOuterAngles.includes(pageAngle);
   }
 
   // Returns { view, nodes, edges, hiddenCount, isCrowded }. Node ids: char:, cat:, person:, thread:.
@@ -42,12 +39,13 @@
     const nodes = [{ id: `char:${centerName}`, kind: 'center', label: centerName, ...pointOnRing(0, 0) }];
     const edges = [];
 
+    const pageAngle = (index) => -90 + index * 60;
     codexRules.CATEGORIES.forEach((category, index) => {
       const fragmentCount = character.fragments.filter((fragment) => fragment.category === category.id).length;
       const isOpenedByRelation = category.id === 'bond' && knowledgeGraph.listRelationsOf(graph, centerName).length > 0;
       const isOpen = fragmentCount > 0 || isOpenedByRelation;
-      const position = pointOnRing(-90 + index * 60, VIEW.innerRadius);
-      nodes.push({ id: `cat:${category.id}`, kind: 'category', label: category.label, count: fragmentCount, open: isOpen, ...position });
+      const position = pointOnRing(pageAngle(index), VIEW.innerRadius);
+      nodes.push({ id: `cat:${category.id}`, kind: 'category', label: category.label, count: fragmentCount, open: isOpen, labelAbove: false, ...position });
       edges.push({ from: `char:${centerName}`, to: `cat:${category.id}`, kind: isOpen ? 'fact' : 'locked' });
     });
 
@@ -65,8 +63,9 @@
       ...threads.filter((thread) => thread.status !== 'open').sort(newestFirst).map(threadNode),
     ];
     const outerNodes = candidates.slice(0, MAX_OUTER_NODES);
-    const angles = outerAngles(outerNodes.length);
-    outerNodes.forEach((node, index) => nodes.push({ ...node, ...pointOnRing(angles[index], VIEW.outerRadius) }));
+    const usedAngles = OUTER_SLOT_ANGLES.slice(0, outerNodes.length);
+    outerNodes.forEach((node, index) => nodes.push({ ...node, ...pointOnRing(usedAngles[index], VIEW.outerRadius) }));
+    nodes.filter((node) => node.kind === 'category').forEach((node, index) => (node.labelAbove = placesLabelAbove(pageAngle(index), usedAngles)));
 
     const shownIds = new Set(nodes.map((node) => node.id));
     const personNodeId = (name) => (name === centerName ? `char:${centerName}` : `person:${name}`);
