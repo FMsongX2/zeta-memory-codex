@@ -22,8 +22,9 @@
 
   // Page labels sit under their node. Outer labels point away from the centre so they stay
   // clear of the edges and the edge labels.
-  function renderNodeLabel(node, radius, view) {
-    const text = escapeHtml(shortenText(node.label, node.kind === 'thread' ? 7 : 8));
+  function renderNodeLabel(node, radius, view, isCrowded) {
+    const maxLength = isCrowded ? 5 : node.kind === 'thread' ? 7 : 8;
+    const text = escapeHtml(shortenText(node.label, maxLength));
     if (node.kind === 'category') return `<text class="label" x="${node.x}" y="${node.y + radius + 11}">${text}</text>`;
     const offsetX = node.x - view.centerX;
     const offsetY = node.y - view.centerY;
@@ -35,13 +36,13 @@
     return `<text class="label" x="${x}" y="${y}" text-anchor="${anchor}">${text}</text>`;
   }
 
-  function renderNode(node, { characterName, selectedNodeId, freshPageKeys, view }) {
+  function renderNode(node, { characterName, selectedNodeId, freshPageKeys, view, isCrowded }) {
     const radius = NODE_RADIUS[node.kind];
     const stateClass = node.kind === 'category' ? (node.open ? 'open' : 'locked') : node.kind === 'thread' ? node.status : '';
     const selectedClass = selectedNodeId === node.id ? ' selected' : '';
     const freshClass = node.kind === 'category' && freshPageKeys.has(`${characterName}:${node.id.slice(4)}`) ? ' fresh' : '';
     const innerText = node.kind === 'center' ? shortenText(node.label, 4) : node.kind === 'category' ? (node.count ? String(node.count) : '') : node.kind === 'thread' ? '?' : '';
-    const label = node.kind === 'center' ? '' : renderNodeLabel(node, radius, view);
+    const label = node.kind === 'center' ? '' : renderNodeLabel(node, radius, view, isCrowded);
     return `<g class="node ${node.kind} ${stateClass}${selectedClass}${freshClass}" data-action="toggleNode" data-node-id="${escapeHtml(node.id)}" role="button" tabindex="0" aria-label="${escapeHtml(node.label)}">
       <circle cx="${node.x}" cy="${node.y}" r="${radius}"/>
       <text class="inner" x="${node.x}" y="${node.y + 4}">${escapeHtml(innerText)}</text>${label}</g>`;
@@ -80,11 +81,12 @@
     const layout = graphLayout.layoutRadialGraph(graph, character.name, userName);
     const nodesById = new Map(layout.nodes.map((node) => [node.id, node]));
     const edges = layout.edges.map((edge) => renderEdge(edge, nodesById)).join('');
-    const nodeContext = { characterName: character.name, selectedNodeId, freshPageKeys, view: layout.view };
+    const nodeContext = { characterName: character.name, selectedNodeId, freshPageKeys, view: layout.view, isCrowded: layout.isCrowded };
+    const hiddenNote = layout.hiddenCount ? `<span class="hidden-count">자리가 모자라 관계가 드러나지 않은 인물과 해소된 떡밥 ${layout.hiddenCount}개는 생략했습니다</span>` : '';
     const nodes = layout.nodes.map((node) => renderNode(node, nodeContext)).join('');
     return `<figure class="graph">
       <svg viewBox="0 0 ${layout.view.width} ${layout.view.height}" role="group" aria-label="${escapeHtml(character.name)} 지식 그래프">${edges}${nodes}</svg>
-      <figcaption class="legend"><span class="k open">열린 칸</span><span class="k locked">잠긴 칸</span><span class="k thread">떡밥</span><span class="k resolved">해소</span></figcaption>
+      <figcaption class="legend"><span class="k open">열린 칸</span><span class="k locked">잠긴 칸</span><span class="k thread">떡밥</span><span class="k resolved">해소</span>${hiddenNote}</figcaption>
     </figure>
     <div class="detail">${renderNodeDetail({ graph, character, userName, selectedNodeId })}</div>`;
   }

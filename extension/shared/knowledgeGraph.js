@@ -4,19 +4,21 @@
 //   threads     [{ id, character, title, foreshadow, trigger, payoff?, status }]  story hooks
 //   suggestions the questions chosen after the last analysis
 //   seen        ids of replies already analysed
+//   playerName  the persona name relations with the player were last written with
 // Loaded as a classic script (service worker, content scripts, side panel) and as a CommonJS module (tests).
 (function (root) {
   'use strict';
 
   const codexRules = (root.ZetaCodex && root.ZetaCodex.codexRules) || require('./codexRules.js');
   const evidenceCheck = (root.ZetaCodex && root.ZetaCodex.evidenceCheck) || require('./evidenceCheck.js');
+  const { resolveCharacterName } = (root.ZetaCodex && root.ZetaCodex.characterNames) || require('./characterNames.js');
 
   // Enough to skip every reply Zeta shows on screen; older ids are dropped.
   const MAX_REMEMBERED_REPLY_IDS = 500;
   const normalize = evidenceCheck.normalizeForComparison;
 
   function createEmptyGraph(plotId, plotName) {
-    return { plotId, plotName: plotName || '', characters: {}, relations: [], threads: [], suggestions: [], seen: [] };
+    return { plotId, plotName: plotName || '', characters: {}, relations: [], threads: [], suggestions: [], seen: [], playerName: '' };
   }
 
   // Graphs saved by version 0.1 had only characters and seen.
@@ -26,7 +28,27 @@
       threads: graph.threads || [],
       suggestions: graph.suggestions || [],
       seen: graph.seen || [],
+      playerName: graph.playerName || '',
     });
+  }
+
+  // The graph belongs to the plot, and the player may use another persona in another room
+  // of it. Relations with the player follow the persona of the room being analysed or shown.
+  function adoptPlayerName(graph, userName) {
+    fillMissingGraphFields(graph);
+    const previous = graph.playerName;
+    if (!userName || previous === userName) return graph;
+    if (previous) {
+      for (const relation of graph.relations) {
+        if (relation.from === previous) relation.from = userName;
+        if (relation.to === previous) relation.to = userName;
+      }
+      for (const suggestion of graph.suggestions) {
+        if (suggestion.target && suggestion.target.other === previous) suggestion.target.other = userName;
+      }
+    }
+    graph.playerName = userName;
+    return graph;
   }
 
   function hasProcessedReply(graph, replyId) {
@@ -93,21 +115,30 @@
     fillMissingGraphFields(graph);
     const { characterNames, userName, source } = context;
     const changes = { added: [], unlocked: [], relations: [], threads: [], resolved: [], rejected: [] };
+    // Models write a character as "미시마 히카리" or "히카리 언니" as often as "히카리".
+    const withPlotNames = (candidate, keys) => {
+      if (!candidate || typeof candidate !== 'object') return candidate;
+      const copy = { ...candidate };
+      for (const key of keys) if (copy[key]) copy[key] = resolveCharacterName(copy[key], characterNames, userName);
+      return copy;
+    };
     const openBefore = openCategoriesByCharacter(graph);
     const reject = (kind, candidate, reason) => changes.rejected.push({ kind, candidate, reason });
 
     const verifiedFragments = [];
-    for (const candidate of findings.facts || []) {
+    for (const rawCandidate of findings.facts || []) {
+      const candidate = withPlotNames(rawCandidate, ['character', 'speaker']);
       const check = evidenceCheck.checkFragment(candidate, reply, characterNames);
       if (check.isValid) verifiedFragments.push(check.fragment);
-      else reject('fact', candidate, check.reason);
+      else reject('fact', rawCandidate, check.reason);
     }
 
     // Payoffs refer to threads opened in earlier replies, so they run before new threads.
-    for (const candidate of findings.resolved || []) {
+    for (const rawCandidate of findings.resolved || []) {
+      const candidate = withPlotNames(rawCandidate, ['character', 'speaker']);
       const check = evidenceCheck.checkThreadPayoff(candidate, reply, characterNames, graph.threads);
       if (!check.isValid) {
-        reject('resolved', candidate, check.reason);
+        reject('resolved', rawCandidate, check.reason);
         continue;
       }
       verifiedFragments.push(check.fragment);
@@ -117,10 +148,11 @@
     }
     changes.added = addFragments(graph, verifiedFragments, source);
 
-    for (const candidate of findings.relations || []) {
+    for (const rawCandidate of findings.relations || []) {
+      const candidate = withPlotNames(rawCandidate, ['from', 'to']);
       const check = evidenceCheck.checkRelation(candidate, reply, characterNames, userName);
       if (!check.isValid) {
-        reject('relation', candidate, check.reason);
+        reject('relation', rawCandidate, check.reason);
         continue;
       }
       if (graph.relations.some((known) => isSameRelation(known, check.relation))) continue;
@@ -129,10 +161,11 @@
       changes.relations.push(stored);
     }
 
-    for (const candidate of findings.threads || []) {
+    for (const rawCandidate of findings.threads || []) {
+      const candidate = withPlotNames(rawCandidate, ['character']);
       const check = evidenceCheck.checkThread(candidate, reply, characterNames);
       if (!check.isValid) {
-        reject('thread', candidate, check.reason);
+        reject('thread', rawCandidate, check.reason);
         continue;
       }
       if (graph.threads.some((known) => isSameThread(known, check.thread))) continue;
@@ -155,6 +188,7 @@
   const api = {
     createEmptyGraph,
     fillMissingGraphFields,
+    adoptPlayerName,
     hasProcessedReply,
     rememberProcessedReply,
     isKnownFragment,

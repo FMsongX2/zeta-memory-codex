@@ -69,7 +69,10 @@
       return null;
     }
     setAnalysisState({ isBusy: true });
-    const summary = await sendToBackground({ type: 'analyzeTurns', plot: room.plot, roomId: room.roomId, userName: room.userName, turns });
+    const roomId = room.roomId;
+    const summary = await sendToBackground({ type: 'analyzeTurns', plot: room.plot, roomId, userName: room.userName, turns });
+    // The player may have moved to another room meanwhile; that room starts clean.
+    if (session.readRoomIdFromUrl() !== roomId) return null;
     if (summary.error && !summary.processed) {
       setAnalysisState({ isBusy: false, status: `추출 실패: ${summary.error}` });
       return null;

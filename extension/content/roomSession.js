@@ -72,13 +72,15 @@
     }
 
     // record: { url, method, requestBody, body } forwarded by fetchInterceptor.js.
-    // Responses for a room other than the one in the URL arrive while navigating and are ignored.
+    // Responses for a room other than the one in the URL arrive while navigating (a reply
+    // still streaming when the player switched rooms) and are ignored, so one room's reply
+    // never lands in another room's plot.
     function handleApiRecord(record) {
       const call = record && zetaApi.classifyApiCall(record.method, record.url);
-      if (!call) return;
+      if (!call || call.roomId !== readRoomIdFromUrl()) return;
       if (call.type === 'stream') return handleStreamedReply(record);
       const data = parseJsonOrNull(record.body);
-      if (!data || call.roomId !== readRoomIdFromUrl()) return;
+      if (!data) return;
       if (call.type === 'room') {
         const plot = zetaApi.readPlotFromRoom(data);
         if (!plot.id) return;
@@ -99,8 +101,10 @@
       return turns.filter((turn) => !(state.graph && knowledgeGraph.hasProcessedReply(state.graph, turn.reply.id)));
     }
 
+    // Each room has its own plot, persona and messages; nothing of the previous room is kept.
     function resetForRoom(roomId) {
       state.plot = null;
+      state.userName = '';
       state.graph = null;
       state.roomId = roomId;
       state.messagesById.clear();

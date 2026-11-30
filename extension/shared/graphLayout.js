@@ -9,16 +9,33 @@
   const knowledgeGraph = (root.ZetaCodex && root.ZetaCodex.knowledgeGraph) || require('./knowledgeGraph.js');
 
   const VIEW = { width: 360, height: 300, centerX: 180, centerY: 150, innerRadius: 70, outerRadius: 112 };
-  // Outer nodes sit between the page nodes first so their edges do not cross page nodes,
-  // then on the page angles once those six slots are used.
-  const OUTER_ANGLES = [-60, 0, 60, 120, 180, 240, -90, -30, 30, 90, 150, 210];
+  // Up to six outer nodes sit between the page nodes so their edges do not cross page nodes.
+  const BETWEEN_PAGE_ANGLES = [-60, 0, 60, 120, 180, 240];
+  // More outer nodes are spread evenly over the ring except around the bottom page, whose
+  // label hangs below it toward the outer ring where a node would cover it.
+  const BOTTOM_GAP_DEGREES = 50;
+  // More than this leaves too little room between outer nodes for their labels; the rest is
+  // counted in hiddenCount and mentioned under the graph.
+  const MAX_OUTER_NODES = 12;
+  // With many outer nodes their labels get shorter so neighbours do not overlap.
+  const CROWDED_OUTER_NODES = 8;
 
   function pointOnRing(angleDegrees, radius) {
     const radians = (angleDegrees * Math.PI) / 180;
     return { x: Math.round(VIEW.centerX + radius * Math.cos(radians)), y: Math.round(VIEW.centerY + radius * Math.sin(radians)) };
   }
 
-  // Returns { view, nodes, edges }. Node ids: char:, cat:, person:, thread:.
+  // Six or fewer nodes take the slots between the pages; more are spread evenly, clockwise
+  // from just left of the bottom gap to just right of it.
+  function outerAngles(count) {
+    if (count <= BETWEEN_PAGE_ANGLES.length) return BETWEEN_PAGE_ANGLES.slice(0, count);
+    const step = (360 - BOTTOM_GAP_DEGREES) / (count - 1);
+    return Array.from({ length: count }, (_, index) => 90 + BOTTOM_GAP_DEGREES / 2 + index * step);
+  }
+
+  // Returns { view, nodes, edges, hiddenCount, isCrowded }. Node ids: char:, cat:, person:, thread:.
+  // Outer nodes in order of interest: people related to the centre, the player, open threads,
+  // other people, resolved threads.
   function layoutRadialGraph(graph, centerName, userName) {
     knowledgeGraph.fillMissingGraphFields(graph);
     const character = graph.characters[centerName] || { name: centerName, fragments: [] };
@@ -34,15 +51,22 @@
       edges.push({ from: `char:${centerName}`, to: `cat:${category.id}`, kind: isOpen ? 'fact' : 'locked' });
     });
 
-    const people = Object.keys(graph.characters).filter((name) => name !== centerName && name !== userName);
-    if (userName) people.push(userName);
-    const openThreadsFirst = (a, b) => (a.status === b.status ? b.at - a.at : a.status === 'open' ? -1 : 1);
-    const threads = graph.threads.filter((thread) => thread.character === centerName).sort(openThreadsFirst);
-    const outerNodes = [
-      ...people.map((name) => ({ id: `person:${name}`, kind: name === userName ? 'player' : 'person', label: name === userName ? `나 (${name})` : name, name })),
-      ...threads.map((thread) => ({ id: `thread:${thread.id}`, kind: 'thread', label: thread.title, status: thread.status, thread: thread.id })),
-    ].slice(0, OUTER_ANGLES.length);
-    outerNodes.forEach((node, index) => nodes.push({ ...node, ...pointOnRing(OUTER_ANGLES[index], VIEW.outerRadius) }));
+    const otherPeople = Object.keys(graph.characters).filter((name) => name !== centerName && name !== userName);
+    const isRelated = (name) => knowledgeGraph.listRelationsOf(graph, centerName, name).length > 0;
+    const newestFirst = (a, b) => b.at - a.at;
+    const threads = graph.threads.filter((thread) => thread.character === centerName);
+    const personNode = (name) => ({ id: `person:${name}`, kind: name === userName ? 'player' : 'person', label: name === userName ? `나 (${name})` : name, name });
+    const threadNode = (thread) => ({ id: `thread:${thread.id}`, kind: 'thread', label: thread.title, status: thread.status, thread: thread.id });
+    const candidates = [
+      ...otherPeople.filter(isRelated).map(personNode),
+      ...(userName ? [personNode(userName)] : []),
+      ...threads.filter((thread) => thread.status === 'open').sort(newestFirst).map(threadNode),
+      ...otherPeople.filter((name) => !isRelated(name)).map(personNode),
+      ...threads.filter((thread) => thread.status !== 'open').sort(newestFirst).map(threadNode),
+    ];
+    const outerNodes = candidates.slice(0, MAX_OUTER_NODES);
+    const angles = outerAngles(outerNodes.length);
+    outerNodes.forEach((node, index) => nodes.push({ ...node, ...pointOnRing(angles[index], VIEW.outerRadius) }));
 
     const shownIds = new Set(nodes.map((node) => node.id));
     const personNodeId = (name) => (name === centerName ? `char:${centerName}` : `person:${name}`);
@@ -56,7 +80,7 @@
       edges.push({ from: `char:${centerName}`, to: `thread:${thread.id}`, kind: thread.status === 'open' ? 'thread' : 'thread-resolved' });
       if (thread.payoff) edges.push({ from: `cat:${thread.payoff.category}`, to: `thread:${thread.id}`, kind: 'resolves' });
     }
-    return { view: VIEW, nodes, edges };
+    return { view: VIEW, nodes, edges, hiddenCount: candidates.length - outerNodes.length, isCrowded: outerNodes.length > CROWDED_OUTER_NODES };
   }
 
   const api = { layoutRadialGraph };

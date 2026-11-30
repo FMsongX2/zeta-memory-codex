@@ -22,8 +22,19 @@
   // tabId: the active tab. room: its snapshot, null outside a Zeta room.
   const view = { tabId: null, room: null, graph: null, settings: {} };
 
+  // Redrawing replaces the HTML, so the scroll of the body and of the character tabs (one row
+  // that scrolls sideways when the plot has many characters) is carried over.
   function render() {
+    const scrollOf = (selector) => (container.querySelector(selector) || {}).scrollTop || 0;
+    const bodyScroll = scrollOf('.body');
+    const tabsScroll = (container.querySelector('.tabs') || {}).scrollLeft || 0;
     container.innerHTML = panel.renderPanel(panelModel.buildPanelModel(view, panelState));
+    const body = container.querySelector('.body');
+    const tabs = container.querySelector('.tabs');
+    if (body) body.scrollTop = bodyScroll;
+    if (tabs) tabs.scrollLeft = tabsScroll;
+    const selectedTab = container.querySelector('.tab[aria-pressed="true"]');
+    if (selectedTab) selectedTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   // Rejects when the tab has no content script (not Zeta, or opened before installing).

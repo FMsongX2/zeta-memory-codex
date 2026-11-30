@@ -10,6 +10,7 @@
   const codexRules = (root.ZetaCodex && root.ZetaCodex.codexRules) || require('./codexRules.js');
   const evidenceCheck = (root.ZetaCodex && root.ZetaCodex.evidenceCheck) || require('./evidenceCheck.js');
   const knowledgeGraph = (root.ZetaCodex && root.ZetaCodex.knowledgeGraph) || require('./knowledgeGraph.js');
+  const { resolveCharacterName } = (root.ZetaCodex && root.ZetaCodex.characterNames) || require('./characterNames.js');
 
   const CARD_COUNT = 3;
   const MAX_QUESTION_LENGTH = 80;
@@ -66,7 +67,7 @@
     if (!suggestion || typeof suggestion !== 'object' || !suggestion.target) return null;
     const text = trimText(suggestion.text);
     const target = suggestion.target;
-    const character = trimText(target.character);
+    const character = resolveCharacterName(target.character, characterNames, userName);
     if (text.length < 4 || text.length > MAX_QUESTION_LENGTH || !characterNames.includes(character)) return null;
 
     if (target.type === 'thread') {
@@ -94,7 +95,7 @@
       return lockedCategoriesOf(graph, character).includes(category) ? { text, target: { type: 'category', character, category } } : null;
     }
     if (target.type === 'relation') {
-      const other = trimText(target.other);
+      const other = resolveCharacterName(target.other, characterNames, userName);
       const isKnownPerson = characterNames.includes(other) || (userName && other === userName);
       return other !== character && isKnownPerson ? { text, target: { type: 'relation', character, other } } : null;
     }
@@ -107,8 +108,17 @@
     return `${thread.character}, 아까 "${shortenText(thread.foreshadow, 24)}"라고 했잖아. 그 얘기 조금만 더 들려줄 수 있어?`;
   }
 
+  // Characters in the conversation right now first (focusNames, e.g. the speakers of the last
+  // reply), the rest in name order. With many characters this keeps the related and locked
+  // cards about the people on screen rather than whoever sorts first.
+  function orderByFocus(characterNames, focusNames) {
+    const focused = (focusNames || []).filter((name) => characterNames.includes(name));
+    const others = characterNames.filter((name) => !focused.includes(name)).sort();
+    return [...new Set([...focused, ...others])];
+  }
+
   // Questions that work without a model, for every kind.
-  function buildTemplateSuggestions(graph, characterNames, userName) {
+  function buildTemplateSuggestions(graph, characterNames, userName, focusNames) {
     const suggestions = [];
     const add = (text, target) => suggestions.push({ text, target });
     const withParticle = codexRules.nameWithParticle;
@@ -121,11 +131,12 @@
     const newest = findNewestFragment(graph, characterNames);
     if (newest) add(`${newest.character}, 방금 한 얘기 조금 더 자세히 들려줄래?`, { type: 'fact', character: newest.character, fact: newest.fact });
 
-    // related: unknown links first (between characters, then with the player), then known ones
-    // Each pair once: [character, other character] in name order, then [character, player].
+    // related: unknown links first (between characters, then with the player), then known ones.
+    // Each pair once, characters in focus order: [character, other character], then [character, player].
+    const ordered = orderByFocus(characterNames, focusNames);
     const pairs = [];
-    for (const name of characterNames) for (const otherName of characterNames) if (name < otherName) pairs.push([name, otherName]);
-    if (userName) for (const name of characterNames) pairs.push([name, userName]);
+    ordered.forEach((name, index) => ordered.slice(index + 1).forEach((otherName) => pairs.push([name, otherName])));
+    if (userName) for (const name of ordered) pairs.push([name, userName]);
     const unknownPairs = pairs.filter(([name, otherName]) => !findRelationBetween(graph, name, otherName));
     const knownPairs = pairs.filter(([name, otherName]) => findRelationBetween(graph, name, otherName));
     for (const [name, otherName] of unknownPairs) {
@@ -137,10 +148,12 @@
       add(question, { type: 'relation', character: name, other: otherName });
     }
 
-    // general: each character's next locked page, characters with fewer open pages first, taking turns
-    const lockedByCharacter = characterNames
+    // general: each character's next locked page, taking turns: characters in focus first,
+    // then those with fewer open pages.
+    const focused = new Set((focusNames || []).filter((name) => characterNames.includes(name)));
+    const lockedByCharacter = ordered
       .map((name) => ({ name, locked: lockedCategoriesOf(graph, name) }))
-      .sort((a, b) => b.locked.length - a.locked.length);
+      .sort((a, b) => Number(focused.has(b.name)) - Number(focused.has(a.name)) || b.locked.length - a.locked.length);
     for (let round = 0; round < codexRules.CATEGORY_IDS.length; round++) {
       for (const { name, locked } of lockedByCharacter) {
         if (!locked[round]) continue;
@@ -161,14 +174,15 @@
   }
 
   // modelSuggestions: what the LLM proposed (may be empty). playerLines: what the player just
-  // said. Returns up to three cards, one per kind where possible, in card order.
-  function chooseSuggestions(graph, characterNames, userName, modelSuggestions, playerLines) {
+  // said. focusNames: characters in the conversation right now (the last reply's speakers).
+  // Returns up to three cards, one per kind where possible, in card order.
+  function chooseSuggestions(graph, characterNames, userName, modelSuggestions, playerLines, focusNames) {
     knowledgeGraph.fillMissingGraphFields(graph);
     const fromModel = (modelSuggestions || [])
       .map((suggestion) => validateModelSuggestion(suggestion, graph, characterNames, userName))
       .filter((suggestion) => suggestion && !isRepeatOfPlayerLine(suggestion.text, playerLines))
       .map((suggestion) => ({ ...suggestion, source: 'llm' }));
-    const fromTemplates = buildTemplateSuggestions(graph, characterNames, userName).map((suggestion) => ({ ...suggestion, source: 'template' }));
+    const fromTemplates = buildTemplateSuggestions(graph, characterNames, userName, focusNames).map((suggestion) => ({ ...suggestion, source: 'template' }));
     const ranked = [...fromModel, ...fromTemplates]
       .map((suggestion, order) => ({ suggestion, order }))
       .sort((a, b) => TARGET_PRIORITY[a.suggestion.target.type] - TARGET_PRIORITY[b.suggestion.target.type] || a.order - b.order)

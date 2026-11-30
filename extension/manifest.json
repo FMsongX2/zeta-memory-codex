@@ -40,6 +40,7 @@
         "shared/codexRules.js",
         "shared/zetaApi.js",
         "shared/evidenceCheck.js",
+        "shared/characterNames.js",
         "shared/knowledgeGraph.js",
         "shared/plotProgress.js",
         "shared/suggestionNoticeRules.js",

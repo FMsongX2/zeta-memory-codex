@@ -4,6 +4,7 @@ importScripts(
   'shared/codexRules.js',
   'shared/zetaApi.js',
   'shared/evidenceCheck.js',
+  'shared/characterNames.js',
   'shared/knowledgeGraph.js',
   'shared/questionSuggestions.js',
   'shared/ruleAnalyzer.js',

@@ -76,12 +76,18 @@ header {
   gap: 12px;
 }
 
+/* One row however many characters the plot has; more scroll sideways. */
 .tabs {
   display: flex;
-  flex-wrap: wrap;
   gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--zeta-border) transparent;
+  padding-bottom: 4px;
+  flex: none;
 }
 .tab {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -470,6 +476,10 @@ footer {
   justify-content: center;
   color: var(--zeta-text-muted);
   font-size: 11px;
+}
+.legend .hidden-count {
+  flex-basis: 100%;
+  text-align: center;
 }
 .legend .k::before {
   content: '';

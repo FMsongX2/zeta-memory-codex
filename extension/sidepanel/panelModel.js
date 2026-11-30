@@ -25,7 +25,8 @@
     const model = { ...panelState, hasRoom: Boolean(view.room), plot: view.room && view.room.plot, analysisModeLabel: describeAnalysisMode(view.settings) };
     if (!model.plot) return model;
     const { plot, userName } = view.room;
-    const graph = view.graph || knowledgeGraph.createEmptyGraph(plot.id, plot.name);
+    // A copy, so relations with the player show this room's persona without touching storage.
+    const graph = view.graph ? knowledgeGraph.adoptPlayerName(structuredClone(view.graph), userName) : knowledgeGraph.createEmptyGraph(plot.id, plot.name);
     const characters = plotProgress.listPlotCharacters(plot, graph, userName);
     if (!characters.some((character) => character.name === panelState.selectedName)) panelState.selectedName = characters.length ? characters[0].name : null;
     return {

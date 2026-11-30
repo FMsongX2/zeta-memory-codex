@@ -14,7 +14,8 @@ test('layoutRadialGraph centres one character with six pages, people, threads an
 
   const layout = graphLayout.layoutRadialGraph(graph, '쿠레아', PLAYER_NAME);
   const ids = layout.nodes.map((node) => node.id);
-  assert.deepEqual(ids, ['char:쿠레아', 'cat:past', 'cat:likes', 'cat:dislikes', 'cat:secret', 'cat:bond', 'cat:dream', 'person:유즈', 'person:하정', 'thread:t1']);
+  // 유즈 has no relation with 쿠레아 herself, so she comes after the player.
+  assert.deepEqual(ids, ['char:쿠레아', 'cat:past', 'cat:likes', 'cat:dislikes', 'cat:secret', 'cat:bond', 'cat:dream', 'person:하정', 'person:유즈', 'thread:t1']);
   const node = (id) => layout.nodes.find((node) => node.id === id);
   assert.equal(node('cat:likes').open, true);
   assert.equal(node('cat:likes').count, 1);

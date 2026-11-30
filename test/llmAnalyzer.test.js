@@ -24,7 +24,8 @@ test('buildAnalysisPrompt sends a compact graph: locked pages, known facts, rela
   graph.threads.push({ id: 't2', character: '쿠레아', title: '이미 풀린 이야기', evidence: '...', status: 'resolved' });
   const prompt = llmAnalyzer.buildAnalysisPrompt({ reply, characterNames: CHARACTER_NAMES, userName: '하정', userText: '어릴 때 기억나?', graph });
   assert.match(prompt.system, /그대로 복사/);
-  assert.match(prompt.system, /character 는 쿠레아, speaker 는 유즈/);
+  assert.match(prompt.system, /character 는 B, speaker 는 A/);
+  assert.match(prompt.system, /"캐릭터" 목록의 표기 그대로/, 'names come from the room, not from the prompt');
   assert.match(prompt.user, /캐릭터: 유즈, 쿠레아/);
   assert.match(prompt.user, /플레이어: 하정/);
   assert.match(prompt.user, /\[유즈\] 잠긴 칸: past, dislikes, secret, dream/, 'bond is open through the relation');
