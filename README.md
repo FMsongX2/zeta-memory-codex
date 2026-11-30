@@ -53,7 +53,7 @@
 
 1. 이 저장소를 내려받는다.
    ```bash
-   git clone <저장소 URL>
+   git clone https://github.com/FMsongX2/zeta-memory-codex.git
    ```
 2. Chrome에서 `chrome://extensions`를 연다.
 3. 오른쪽 위 **개발자 모드**를 켠다. 개발자 모드가 꺼져 있으면 압축 해제된 익스텐션이 비활성화된다.
