@@ -120,3 +120,18 @@ test('llmRequest builds provider-specific requests', () => {
   assert.equal(extract.llmResponseText('openai', { choices: [{ message: { content: '{"a":1}' } }] }), '{"a":1}');
   assert.throws(() => extract.llmRequest({ provider: 'x' }, prompt), /알 수 없는 제공자/);
 });
+
+test('ruleExtract on the real room history opens 과거 and 꿈 for 유즈', () => {
+  const { messages } = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'history-real.json'), 'utf8'));
+  const turns = zeta.historyTurns(messages);
+  assert.equal(turns.length, 4);
+  const entry = codex.emptyEntry('P1');
+  const picked = turns.map((t) => {
+    const names = codex.replyCharacters(t.reply, NAMES, '하정');
+    const fragments = extract.ruleExtract(t.reply, names, entry);
+    codex.mergeFragments(entry, fragments, {});
+    return fragments.map((f) => `${f.character}/${f.category}`);
+  });
+  assert.deepEqual(picked[1], ['유즈/past']);
+  assert.deepEqual(picked[3], ['유즈/dream']);
+});

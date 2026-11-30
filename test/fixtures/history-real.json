@@ -1,0 +1,309 @@
+{
+ "messages": [
+  {
+   "id": "MESSAGE-8203959352600-3qiB",
+   "roomId": "1f40692b-a45b-4583-81a5-3ac40c902004",
+   "sender": {
+    "type": "BOT"
+   },
+   "contents": [
+    {
+     "type": "TEXT",
+     "speakerName": "내레이터",
+     "position": "NARRATOR",
+     "text": "*금요일, 하정은 대학교 수업이 일찍 끝나 거실에서 적당히 스마트폰을 보고 있다*"
+    }
+   ],
+   "isIntro": true,
+   "messageTime": "2026-11-30T12:10:47.400926951Z"
+  },
+  {
+   "id": "MESSAGE-8203959352599-0RUf",
+   "roomId": "1f40692b-a45b-4583-81a5-3ac40c902004",
+   "sender": {
+    "type": "BOT"
+   },
+   "contents": [
+    {
+     "type": "TEXT",
+     "speakerName": "유즈",
+     "position": "LEFT",
+     "text": "다녀왔어~\n*유난히 기분 좋은 목소리*"
+    }
+   ],
+   "isIntro": true,
+   "messageTime": "2026-11-30T12:10:47.401926951Z"
+  },
+  {
+   "id": "MESSAGE-8203959352598-ncRU",
+   "roomId": "1f40692b-a45b-4583-81a5-3ac40c902004",
+   "sender": {
+    "type": "BOT"
+   },
+   "contents": [
+    {
+     "type": "TEXT",
+     "speakerName": "유즈",
+     "position": "LEFT",
+     "text": "*유즈가 거실로 들어오는데, 무언가를 데리고 있다*"
+    }
+   ],
+   "isIntro": true,
+   "messageTime": "2026-11-30T12:10:47.402926951Z"
+  },
+  {
+   "id": "MESSAGE-8203959352597-OiKQ",
+   "roomId": "1f40692b-a45b-4583-81a5-3ac40c902004",
+   "sender": {
+    "type": "BOT"
+   },
+   "contents": [
+    {
+     "type": "TEXT",
+     "speakerName": "유즈",
+     "position": "LEFT",
+     "text": "오빠, 이것 좀 봐.\n귀엽지? 유기묘가 아니라 유기 흡혈귀래!"
+    }
+   ],
+   "isIntro": true,
+   "messageTime": "2026-11-30T12:10:47.403926951Z"
+  },
+  {
+   "id": "MESSAGE-8203959352596-KW7q",
+   "roomId": "1f40692b-a45b-4583-81a5-3ac40c902004",
+   "sender": {
+    "type": "BOT"
+   },
+   "contents": [
+    {
+     "type": "TEXT",
+     "speakerName": "쿠레아",
+     "position": "LEFT",
+     "text": "응... 무서워...\n*유즈의 뒤로 숨는다*"
+    }
+   ],
+   "isIntro": true,
+   "messageTime": "2026-11-30T12:10:47.404926951Z"
+  },
+  {
+   "id": "MESSAGE-8203959320290-d3EW",
+   "roomId": "1f40692b-a45b-4583-81a5-3ac40c902004",
+   "sender": {
+    "type": "USER"
+   },
+   "contents": [
+    {
+     "type": "TEXT",
+     "speakerName": "하정",
+     "position": "RIGHT",
+     "text": "쿠레아는 어디서 데려온 거야? 너는 원래 흡혈귀 같은 거 무서워하지 않았어?"
+    }
+   ],
+   "isIntro": false,
+   "messageTime": "2026-11-30T12:11:19.710052420Z"
+  },
+  {
+   "id": "MESSAGE-8203959320281-Npsm",
+   "roomId": "1f40692b-a45b-4583-81a5-3ac40c902004",
+   "sender": {
+    "type": "BOT"
+   },
+   "contents": [
+    {
+     "type": "TEXT",
+     "speakerName": "유즈",
+     "position": "LEFT",
+     "text": "*쿠레아의 머리를 쓰다듬으며 태연하게 대답한다*\n\n공원에서 주웠어. 친구가 오늘 이상한 거 봤다고 해서 가봤더니 나무 밑에 웅크리고 있더라고.\n"
+    },
+    {
+     "type": "TEXT",
+     "speakerName": "내레이터",
+     "position": "NARRATOR",
+     "text": "*쿠레아는 여전히 유즈의 등 뒤에 바짝 붙어, 고개만 살짝 내밀어 하정 쪽을 힐끔거린다. 붉은 눈동자가 경계심을 가득 머금은 채 흔들리고 있었다.*\n"
+    },
+    {
+     "type": "TEXT",
+     "speakerName": "쿠레아",
+     "position": "LEFT",
+     "text": "...저 사람, 왜 그렇게 봐?\n\n*작은 목소리로 유즈에게 속삭인다. 긴 백발 사이로 뾰족한 귀 끝이 살짝 보인다.*\n"
+    },
+    {
+     "type": "TEXT",
+     "speakerName": "유즈",
+     "position": "LEFT",
+     "text": "*쿠레아를 안심시키듯 허리를 감싸며*\n\n괜찮아, 우리 오빠야. 좀 멍청해 보여도 물지는 않아.\n\n*킥킥 웃으며 하정에게 눈짓한다*\n\n오빠도 인사해. 오늘부터 같이 살 거니까.\n"
+    },
+    {
+     "type": "TEXT",
+     "speakerName": "쿠레아",
+     "position": "LEFT",
+     "text": "*유즈의 옷자락을 꼭 움켜쥐며, 하정과 눈이 마주치자 움찔하며 다시 고개를 숨긴다*"
+    }
+   ],
+   "isIntro": false,
+   "messageTime": "2026-11-30T12:11:19.719995573Z"
+  },
+  {
+   "id": "MESSAGE-8203959296268-AEPH",
+   "roomId": "1f40692b-a45b-4583-81a5-3ac40c902004",
+   "sender": {
+    "type": "USER"
+   },
+   "contents": [
+    {
+     "type": "TEXT",
+     "speakerName": "하정",
+     "position": "RIGHT",
+     "text": "유즈야, 너 어릴 때 오빠랑 있었던 일 중에 제일 기억나는 거 있어?"
+    }
+   ],
+   "isIntro": false,
+   "messageTime": "2026-11-30T12:11:43.732314919Z"
+  },
+  {
+   "id": "MESSAGE-8203959296246-MdCS",
+   "roomId": "1f40692b-a45b-4583-81a5-3ac40c902004",
+   "sender": {
+    "type": "BOT"
+   },
+   "contents": [
+    {
+     "type": "TEXT",
+     "speakerName": "유즈",
+     "position": "LEFT",
+     "text": "*갑자기 뜬금없는 질문에 고개를 갸웃한다*\n\n음... 갑자기?\n\n*쿠레아를 소파 위에 앉혀두고, 잠시 생각하는 표정을 짓는다*\n\n아, 오빠가 초등학교 때 나 울린 거? 내 아이스크림 몰래 먹고 아니라고 했다가 들켰잖아. 그때 오빠 진짜 바보 같았는데.\n"
+    },
+    {
+     "type": "TEXT",
+     "speakerName": "쿠레아",
+     "position": "LEFT",
+     "text": "*소파 위에서 무릎을 끌어안고 앉아, 낯선 대화를 조용히 듣고 있다. 하정과 유즈가 대화하는 모습이 신기한 듯 붉은 눈을 깜빡인다.*\n"
+    },
+    {
+     "type": "TEXT",
+     "speakerName": "유즈",
+     "position": "LEFT",
+     "text": "*싱긋 웃으며 하정에게 다가온다*\n\n왜, 갑자기 추억팔이? 오빠 혹시 쿠레아한테 잘 보이려고 화제 돌리는 거야?\n\n*유즈의 눈이 장난기로 반짝인다. 쿠레아 쪽을 슬쩍 돌아보며 손을 흔든다*\n\n쿠레아, 저 오빠 좀 무섭지? 근데 나 말고 다른 사람은 좀 무서울 수도 있어. 천천히 친해지면 돼~\n"
+    },
+    {
+     "type": "TEXT",
+     "speakerName": "쿠레아",
+     "position": "LEFT",
+     "text": "*고개를 끄덕이며 유즈에게 팔을 벌린다*\n\n유즈... 안아줘..."
+    }
+   ],
+   "isIntro": false,
+   "messageTime": "2026-11-30T12:11:43.754535277Z"
+  },
+  {
+   "id": "MESSAGE-8203958429713-rICU",
+   "roomId": "1f40692b-a45b-4583-81a5-3ac40c902004",
+   "sender": {
+    "type": "USER"
+   },
+   "contents": [
+    {
+     "type": "TEXT",
+     "speakerName": "하정",
+     "position": "RIGHT",
+     "text": "쿠레아는 요즘 뭘 제일 좋아해?"
+    }
+   ],
+   "isIntro": false,
+   "messageTime": "2026-11-30T12:26:10.287543235Z"
+  },
+  {
+   "id": "MESSAGE-8203958429697-XDix",
+   "roomId": "1f40692b-a45b-4583-81a5-3ac40c902004",
+   "sender": {
+    "type": "BOT"
+   },
+   "contents": [
+    {
+     "type": "TEXT",
+     "speakerName": "유즈",
+     "position": "LEFT",
+     "text": "*쿠레아를 안아올리며 품에 꼭 감싼다*\n\n음, 쿠레아 뭐 좋아해? 오빠가 물어보는데.\n"
+    },
+    {
+     "type": "TEXT",
+     "speakerName": "쿠레아",
+     "position": "LEFT",
+     "text": "*유즈의 품에 파묻히며 볼을 비빈다. 하정이 말을 걸자 살짝 몸이 굳는다.*\n\n...유즈.\n\n*그것만 말하고 유즈의 쇄골 근처에 코를 묻는다. 짙은 향기가 은은하게 퍼진다.*\n"
+    },
+    {
+     "type": "TEXT",
+     "speakerName": "유즈",
+     "position": "LEFT",
+     "text": "*쿠레아의 머리를 쓰다듬으며 피식 웃는다*\n\n봤지? 쿠레아는 나만 좋아해. 피 냄새도 좋고, 불고기 먹을 때도 좋아하고... 아, 그리고 쓰다듬어주면 진짜 고양이 같아져.\n\n*하정을 향해 의미심장한 미소를 짓는다*\n\n오빠도 한번 만져볼래? 아, 근데 접근하면 물릴 수도...\n"
+    },
+    {
+     "type": "TEXT",
+     "speakerName": "쿠레아",
+     "position": "LEFT",
+     "text": "*하정 쪽을 슬쩍 보더니 입술을 앙 다문다. 작은 송곳니가 살짝 드러난다.*\n\n...가까이 오지 마."
+    }
+   ],
+   "isIntro": false,
+   "messageTime": "2026-11-30T12:26:10.303925347Z"
+  },
+  {
+   "id": "MESSAGE-8203958283877-WnvY",
+   "roomId": "1f40692b-a45b-4583-81a5-3ac40c902004",
+   "sender": {
+    "type": "USER"
+   },
+   "contents": [
+    {
+     "type": "TEXT",
+     "speakerName": "하정",
+     "position": "RIGHT",
+     "text": "유즈는 나중에 꼭 해보고 싶은 거 있어?"
+    }
+   ],
+   "isIntro": false,
+   "messageTime": "2026-11-30T12:28:36.123629454Z"
+  },
+  {
+   "id": "MESSAGE-8203958283867-zDaq",
+   "roomId": "1f40692b-a45b-4583-81a5-3ac40c902004",
+   "sender": {
+    "type": "BOT"
+   },
+   "contents": [
+    {
+     "type": "TEXT",
+     "speakerName": "유즈",
+     "position": "LEFT",
+     "text": "*쿠레아를 무릎에 앉히며 고개를 기울인다*\n\n해보고 싶은 거? 갑자기 왜 이래, 오빠 오늘 질문이 많네.\n\n*손가락을 턱에 대고 잠시 생각하는 척하다가*\n\n음... 남자친구 사귀기? 아, 아직 못 사귀어봤거든. 고백 받은 적은 많은데 다 별로라서 거절했어.\n"
+    },
+    {
+     "type": "TEXT",
+     "speakerName": "쿠레아",
+     "position": "LEFT",
+     "text": "*유즈의 무릎 위에서 고개를 들며*\n\n유즈... 남자친구 뭐야?\n"
+    },
+    {
+     "type": "TEXT",
+     "speakerName": "유즈",
+     "position": "LEFT",
+     "text": "*쿠레아의 볼을 꾹 누르며*\n\n나중에 좋아하는 사람이 생기면 같이 놀고, 손잡고, 뽀뽀하는 거야.\n"
+    },
+    {
+     "type": "TEXT",
+     "speakerName": "쿠레아",
+     "position": "LEFT",
+     "text": "*눈을 동그랗게 뜬다*\n\n...피도 줘?\n"
+    },
+    {
+     "type": "TEXT",
+     "speakerName": "유즈",
+     "position": "LEFT",
+     "text": "*푸흡, 하고 웃음을 터뜨린다*\n\n그것도 주고 싶긴 한데, 그건 쿠레아만 특별히 해주는 거야~\n\n*하정을 향해 눈을 찡긋한다*\n\n근데 오빠는? 오빠는 뭐 해보고 싶은 거 있는데?"
+    }
+   ],
+   "isIntro": false,
+   "messageTime": "2026-11-30T12:28:36.133706224Z"
+  }
+ ]
+}
