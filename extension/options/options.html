@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>캐릭터 기억 도감 설정</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main>
+      <h1>캐릭터 기억 도감 설정</h1>
+
+      <form id="settings">
+        <fieldset>
+          <legend>기억 추출 방식</legend>
+          <label class="choice">
+            <input type="radio" name="mode" value="rules" />
+            <span><strong>규칙 기반</strong> (기본) 캐릭터 대사에서 키워드로 문장을 골라 칸을 채웁니다. 키가 필요 없고 외부로 아무것도 보내지 않습니다.</span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="mode" value="llm" />
+            <span><strong>LLM</strong> 답변을 선택한 모델에 보내 기억 조각을 요약합니다. 모델이 인용한 원문이 실제 답변에 없으면 버립니다.</span>
+          </label>
+        </fieldset>
+
+        <fieldset id="llm-fields">
+          <legend>LLM 설정</legend>
+          <label>제공자
+            <select name="provider">
+              <option value="gemini">Google Gemini</option>
+              <option value="openai">OpenAI</option>
+              <option value="anthropic">Anthropic</option>
+            </select>
+          </label>
+          <label>API 키
+            <input type="password" name="apiKey" autocomplete="off" spellcheck="false" />
+          </label>
+          <label>모델
+            <input type="text" name="model" spellcheck="false" />
+          </label>
+          <p class="note">키는 이 브라우저의 chrome.storage.local 에만 저장되고, 선택한 제공자 API로만 전송됩니다.</p>
+        </fieldset>
+
+        <div class="actions">
+          <button type="submit">저장</button>
+          <span id="saved" role="status"></span>
+        </div>
+      </form>
+
+      <section>
+        <h2>저장된 도감</h2>
+        <ul id="codices"></ul>
+        <button type="button" id="clear">도감 모두 지우기</button>
+      </section>
+    </main>
+    <script src="../shared/codex.js"></script>
+    <script src="../shared/extract.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>

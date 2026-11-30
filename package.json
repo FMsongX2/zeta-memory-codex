@@ -1,0 +1,9 @@
+{
+  "name": "zeta-memory-codex",
+  "version": "0.1.0",
+  "private": true,
+  "description": "제타(zeta-ai.io) 웹용 크롬 익스텐션: 캐릭터 기억 도감",
+  "scripts": {
+    "test": "node --test test/"
+  }
+}

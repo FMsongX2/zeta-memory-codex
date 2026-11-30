@@ -1,0 +1,8 @@
+data:{"event": "IN_PROGRESS", "chunkMessage": {"contents": [{"type": "TEXT", "speakerName": "유즈", "position": "LEFT", "text": "*갑자기 뜬금없는 질문에"}]}, "index": null}
+
+data:{"event": "IN_PROGRESS", "chunkMessage": {"contents": [{"type": "TEXT", "speakerName": "유즈", "position": "LEFT", "text": "*갑자기 뜬금없는 질문에 고개를 갸웃한다*\n\n음... 갑자기?\n\n*쿠레아를 소파 위에 앉혀두고, 잠시 생각하는 표정을 짓는다*\n\n아, 오빠가 초등학교 때 나 울린 거? 내 아이스크림 몰래 먹고 아니라고 했다가 들켰잖아. 그때 오빠 진짜 바보 같았는데."}]}, "index": null}
+
+data:{"event": "IN_PROGRESS", "chunkMessage": {"contents": [{"type": "TEXT", "speakerName": "유즈", "position": "LEFT", "text": "*갑자기 뜬금없는 질문에 고개를 갸웃한다*\n\n음... 갑자기?\n\n*쿠레아를 소파 위에 앉혀두고, 잠시 생각하는 표정을 짓는다*\n\n아, 오빠가 초등학교 때 나 울린 거? 내 아이스크림 몰래 먹고 아니라고 했다가 들켰잖아. 그때 오빠 진짜 바보 같았는데."}, {"type": "TEXT", "speakerName": "쿠레아", "position": "LEFT", "text": "*소파 위에서 무릎을 끌어안고 앉아, 낯선 대화를 조용히 듣고 있다. 하정과 유즈가 대화하는 모습이 신기한 듯 붉은 눈을 깜빡인다*"}]}, "index": null}
+
+data:{"event": "CHAT_COMPLETE", "replyMessage": {"id": "MESSAGE-7d1c2f0a-0b55-4f7e-9a51-3c2b1e0f9a10", "roomId": "1f40692b-a45b-4583-81a5-3ac40c902004", "sender": {"id": "BOT-1", "type": "BOT"}, "contents": [{"type": "TEXT", "speakerName": "유즈", "position": "LEFT", "text": "*갑자기 뜬금없는 질문에 고개를 갸웃한다*\n\n음... 갑자기?\n\n*쿠레아를 소파 위에 앉혀두고, 잠시 생각하는 표정을 짓는다*\n\n아, 오빠가 초등학교 때 나 울린 거? 내 아이스크림 몰래 먹고 아니라고 했다가 들켰잖아. 그때 오빠 진짜 바보 같았는데."}, {"type": "TEXT", "speakerName": "쿠레아", "position": "LEFT", "text": "*소파 위에서 무릎을 끌어안고 앉아, 낯선 대화를 조용히 듣고 있다. 하정과 유즈가 대화하는 모습이 신기한 듯 붉은 눈을 깜빡인다*"}, {"type": "TEXT", "speakerName": "내레이터", "position": "NARRATOR", "text": "쿠레아는 햇빛을 피해 커튼 뒤에 숨어 있었다."}], "isIntro": false, "messageTime": "2026-11-30T11:40:12.000Z"}}
+

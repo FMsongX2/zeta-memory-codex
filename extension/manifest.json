@@ -1,0 +1,52 @@
+{
+  "manifest_version": 3,
+  "name": "제타 캐릭터 기억 도감",
+  "version": "0.1.0",
+  "description": "제타 캐릭터와 대화하며 끌어낸 과거·취향·속마음을 도감 칸으로 모읍니다.",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://generativelanguage.googleapis.com/*",
+    "https://api.openai.com/*",
+    "https://api.anthropic.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://zeta-ai.io/*"],
+      "js": ["content/hook.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://zeta-ai.io/*"],
+      "js": ["shared/codex.js", "shared/zeta.js", "content/content.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://frame.pingpong.ai/*"],
+      "js": ["content/frame.js"],
+      "all_frames": true
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["content/panel.css"],
+      "matches": ["https://zeta-ai.io/*"]
+    }
+  ],
+  "options_page": "options/options.html",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "제타 캐릭터 기억 도감 설정",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png"
+    }
+  }
+}
