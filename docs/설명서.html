@@ -175,6 +175,21 @@
         color: var(--purple);
         margin-right: 6px;
       }
+      /* The comparison shares page 3 with the three side panel shots. */
+      .compare-figure img {
+        width: 86%;
+        margin: 0 auto;
+      }
+      h3.after-figure {
+        margin-top: 6mm;
+      }
+      table.compact {
+        font-size: 9pt;
+      }
+      table.compact th,
+      table.compact td {
+        padding: 5px 10px;
+      }
       .side-panel-figures {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
@@ -436,6 +451,7 @@
         <tr><td class="label">사이드 패널 · 그래프</td><td>캐릭터를 가운데 두고 도감 6칸, 다른 인물, 떡밥을 그립니다. 노드를 누르면 근거가 된 원문이 나옵니다.</td></tr>
         <tr><td class="label">사이드 패널 · 도감</td><td>과거·좋아하는 것·싫어하는 것·속마음·관계·꿈 6칸. 열린 칸 수로 관계 단계(첫 만남 → 도감 완성)가 오릅니다.</td></tr>
         <tr><td class="label">사이드 패널 · 떡밥</td><td>"나중에 말해줄게"처럼 아직 풀리지 않은 이야기. 던진 원문, 풀릴 조건(추정), 풀린 내용을 보여 줍니다.</td></tr>
+        <tr><td class="label">여러 캐릭터 · 여러 방</td><td>캐릭터 수와 이름은 방마다 플롯 정보에서 읽습니다. 9명 방이면 배지는 "기억 0/54"가 되고, 캐릭터 탭은 옆으로 넘깁니다. 목록에 없는 화자와 이름 변형("미시마 히카리", "히카리 언니")도 처리하고, 방을 옮기면 이전 방의 정보는 버립니다.</td></tr>
         <tr><td class="label">분석 방식</td><td>기본은 키 없는 규칙 기반. 설정에서 LLM(DeepSeek, Gemini, OpenAI, Anthropic, 직접 입력 주소)으로 바꾸면 답변마다 한 번 호출합니다.</td></tr>
       </table>
       <div class="highlight"><span class="lead">사용자는 제타에서 채팅에 집중합니다.</span>그래서 대화 화면에는 배지 하나와, 손을 멈췄을 때만 뜨는 카드만 둡니다. 그래프와 도감은 사이드 패널에 있습니다.</div>
@@ -444,12 +460,12 @@
     <section class="page-break">
       <figure>
         <img src="figures/chat-notice.png" alt="입력창 위 추천 카드와 오른쪽 위 배지" />
-        <figcaption><b>그림 1</b>입력창 위 추천 카드와 오른쪽 위 배지. 로그인 없이 녹화한 응답으로 찍어 채팅 칸과 입력창은 대역입니다.</figcaption>
+        <figcaption><b>그림 1</b>캐릭터 9명인 실제 대화방에서 답변 뒤 입력창 바로 위에 뜬 추천 카드와 오른쪽 위 배지. 위쪽 광고 배너는 잘라 냈습니다.</figcaption>
       </figure>
       <div class="notice-row">
         <figure>
           <img src="figures/new-memory-note.png" alt="새 기억 알림" />
-          <figcaption><b>그림 2</b>새 기억이 열렸을 때의 짧은 알림</figcaption>
+          <figcaption><b>그림 2</b>같은 방에서 새 기억(유리의 관계 칸)이 열렸을 때의 짧은 알림</figcaption>
         </figure>
         <div class="notice-rules">
           <p class="notice-rules-title">추천 카드가 뜨는 때</p>
@@ -468,11 +484,11 @@
         <figure><img src="screenshots/03-side-panel-graph.png" alt="사이드 패널 그래프" /></figure>
         <figure><img src="screenshots/04-side-panel-threads.png" alt="사이드 패널 떡밥 탭" /></figure>
         <figure><img src="screenshots/05-side-panel-node-quote.png" alt="사이드 패널 노드 원문" /></figure>
-        <figcaption><b>그림 3</b>사이드 패널. 왼쪽부터 그래프, 떡밥 탭, "과거" 노드를 눌러 본 원문</figcaption>
+        <figcaption><b>그림 3</b>사이드 패널. 왼쪽부터 9명 방의 그래프(캐릭터 탭은 옆으로 넘깁니다), 2명 방의 떡밥 탭, "과거" 노드를 눌러 본 원문</figcaption>
       </div>
-      <figure>
+      <figure class="compare-figure">
         <img src="screenshots/07-zeta-style-comparison.png" alt="제타 화면과 익스텐션 비교" />
-        <figcaption><b>그림 4</b>제타의 실제 화면(왼쪽)과 익스텐션(오른쪽). 색, 글꼴, 모서리는 제타 CSS에서 뽑은 값(<code>theme/zetaTheme.css</code>)입니다.</figcaption>
+        <figcaption><b>그림 4</b>실제 제타 대화방(왼쪽)과 같은 때의 사이드 패널(오른쪽). 추천 카드를 눌러 입력창에 질문이 채워진 상태입니다. 색, 글꼴, 모서리는 제타 CSS에서 뽑은 값(<code>theme/zetaTheme.css</code>)입니다.</figcaption>
       </figure>
     </section>
 
@@ -501,6 +517,14 @@
         <div class="step"><span class="index">6</span><b>화면</b><span>입력창 위 카드, 사이드 패널</span></div>
       </div>
       <figcaption><b>그림 5</b>캐릭터 답변이 그래프와 추천 질문이 되기까지. 입력 중인지와 입력창 위치는 채팅 iframe 안의 스크립트가 알려 줍니다. 파일별 역할은 README의 "코드 지도"에 있습니다.</figcaption>
+      <h3 class="after-figure">실제 대화방 확인 (로그인한 제타, LLM 분석, 방마다 메시지 2개)</h3>
+      <table class="compact">
+        <tr><th style="width: 18%">확인한 것</th><th>캐릭터 2명 방</th><th>캐릭터 9명 방</th></tr>
+        <tr><td class="label">배지 · 알림</td><td>기억 9/12 → 10/12, "새 기억 유즈 · 좋아하는 것"</td><td>기억 0/54 → 1/54, "새 기억 유리 · 관계"</td></tr>
+        <tr><td class="label">추천 카드</td><td colspan="2">답변 뒤 입력이 없을 때 입력창 바로 위(간격 2~5px)에 뜨고, 입력하면 사라지며, 누르면 입력창이 채워집니다.</td></tr>
+        <tr><td class="label">사이드 패널</td><td>탭 2개, 그래프 · 떡밥 · 노드 원문</td><td>탭 9개를 옆으로 넘김, 바깥 노드 10개가 겹치지 않음</td></tr>
+        <tr><td class="label">방 이동</td><td colspan="2">2명 방 → 9명 방 → 2명 방으로 페이지를 새로 불러오지 않고 옮겨도 캐릭터, 페르소나, 기억이 섞이지 않았습니다.</td></tr>
+      </table>
     </section>
 
     <section class="page-break">
@@ -538,8 +562,25 @@
             <dt>결과</dt><dd class="result">캐릭터가 어떤 이야기를 묻는지 알 수 있게 됐습니다.</dd>
           </dl>
         </article>
+        <article class="card">
+          <div class="card-head"><span class="tag">방 이동 (SPA)</span><span class="stat">0<small>섞인 데이터</small></span></div>
+          <dl>
+            <dt>문제</dt><dd>제타는 페이지를 새로 불러오지 않고 방을 옮깁니다. 실제 방에서 확인하니 새 방의 페르소나 응답이 주소 변화를 알아채기 전에 도착해, 방을 비우는 처리에 함께 지워졌습니다.</dd>
+            <dt>해결</dt><dd>새 방 주소의 응답이 오면 그 자리에서 새 방을 시작하고, 이미 시작한 방은 다시 비우지 않습니다. 이전 방에서 늦게 온 답변은 버립니다.</dd>
+            <dt>결과</dt><dd class="result">2명 방과 9명 방을 오가도 캐릭터, 페르소나, 기억이 섞이지 않았습니다.</dd>
+          </dl>
+        </article>
+        <article class="card">
+          <div class="card-head"><span class="tag">캐릭터 9명</span><span class="stat">9명<small>한 방</small></span></div>
+          <dl>
+            <dt>문제</dt><dd>9명이 함께 말하는 방에서 모델이 "무슨 회의 중이었어?"처럼 누구에게 묻는지 없는 질문을 냈고, 그래프 바깥 노드가 아래쪽 칸 이름표를 가렸습니다.</dd>
+            <dt>해결</dt><dd>질문에 대상 이름이 없으면 앞에 붙입니다. 그래프는 칸 사이 자리부터 채우고, 노드가 이름표 자리에 오면 이름표를 위로 옮깁니다.</dd>
+            <dt>결과</dt><dd class="result">9명이 모두 탭과 그래프에 겹치지 않고 나옵니다.</dd>
+          </dl>
+        </article>
       </div>
     </section>
+
 
     <section>
       <h3>LLM 실제 검증 (DeepSeek, 실제 대화 기록 4개 답변, 3회)</h3>
@@ -577,7 +618,8 @@
       <ul class="limits">
         <li>원문 대조는 지어낸 근거를 막지만 해석까지 검사하지는 못합니다(피를 주는 이야기가 "뽀뽀"로 요약된 사례).</li>
         <li>떡밥의 풀릴 조건은 모델의 추정이고, 떡밥 해소와 관계는 LLM 방식에서만 찾습니다.</li>
-        <li>새 화면(배지, 추천 카드, 사이드 패널)은 로그인 없이 녹화한 응답과 대역 채팅 칸으로 확인했고, 로그인한 대화방에서는 다시 확인하지 않았습니다.</li>
+        <li>실제 대화방 확인은 캐릭터 2명 방과 9명 방에서 방마다 메시지 2개로 했습니다. 모델 질문 앞에 대상 이름을 붙이는 처리는 그 뒤에 더해 단위 테스트로만 확인했습니다.</li>
+        <li>그래프 바깥 고리는 11자리입니다. 그보다 많으면 관계가 드러나지 않은 인물과 해소된 떡밥부터 빼고 그 수를 적습니다.</li>
       </ul>
     </section>
   </body>
