@@ -1,8 +1,9 @@
 // Runs in the page's MAIN world at document_start and copies Zeta API responses to the
 // content script. Why: the chat UI is a cross-origin iframe (frame.pingpong.ai), so its DOM
-// is out of reach, and the auth token is an httpOnly cookie, so the API cannot be called
-// again. The page itself calls api.zeta-ai.io with window.fetch, so wrapping fetch and
-// reading a clone() of each watched response sees the same data without extra requests.
+// is out of reach. Calling the API again would mean reading the player's auth token and
+// sending extra requests in their name, which this extension does not do. The page itself
+// calls api.zeta-ai.io with window.fetch, so wrapping fetch and reading a clone() of each
+// watched response sees the same data without touching the token.
 // The page still gets the original, untouched response.
 (() => {
   'use strict';

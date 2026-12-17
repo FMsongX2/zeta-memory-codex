@@ -533,9 +533,9 @@
         <article class="card">
           <div class="card-head"><span class="tag">cross-origin iframe</span><span class="stat">0<small>추가 요청</small></span></div>
           <dl>
-            <dt>문제</dt><dd>채팅 화면이 cross-origin iframe이라 메시지를 읽을 수 없습니다. 토큰도 httpOnly라 API를 다시 부를 수 없습니다.</dd>
+            <dt>문제</dt><dd>채팅 화면이 cross-origin iframe이라 메시지를 읽을 수 없습니다. 사용자 토큰을 꺼내 API를 따로 부르는 방법은 쓰지 않기로 했습니다.</dd>
             <dt>해결</dt><dd>페이지가 직접 부르는 <code>window.fetch</code>를 MAIN world에서 감싸 응답 사본을 읽습니다.</dd>
-            <dt>결과</dt><dd class="result">추가 요청이나 토큰 없이 방 정보, 지난 메시지, 답변을 받습니다.</dd>
+            <dt>결과</dt><dd class="result">추가 요청을 만들거나 토큰을 읽지 않고 방 정보, 지난 메시지, 답변을 받습니다.</dd>
           </dl>
         </article>
         <article class="card">
